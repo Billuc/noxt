@@ -12,16 +12,17 @@ A high-performance web framework built with [Bun](https://bun.sh), a fast all-in
 
 ## Documentation
 
-Full documentation is available in the [docs/](docs/) directory:
+The complete user manual and API reference is a runnable Noxt project in
+[docs/](docs/README.md). It contains short pages for new users, advanced guides,
+and references for the public package exports.
 
-- [Index](docs/index.md) - Table of contents
-- [Getting Started](docs/01-getting-started.md) - Installation and basic usage
-- [Pages & Routing](docs/02-pages-and-routing.md) - File-based routing and page creation
-- [Islands](docs/03-islands.md) - Interactive components with client-side hydration
-- [useFetch Hook](docs/04-use-fetch.md) - Client-side data fetching
-- [Building & Deploying](docs/05-building-and-deploying.md) - Build and deployment guide
-- [Architecture](docs/06-architecture.md) - Architecture and rendering pipeline
-- [API Reference](docs/07-api-reference.md) - Complete API documentation
+To run it locally:
+
+```bash
+cd docs
+bun install
+bun run dev
+```
 
 ## Getting Started
 

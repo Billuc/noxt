@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1026"/>
+      <stop offset="0.55" stop-color="#141a3a"/>
+      <stop offset="1" stop-color="#1d1440"/>
+    </linearGradient>
+    <linearGradient id="moon2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c7b7ff"/>
+      <stop offset="1" stop-color="#7b6cf0"/>
+    </linearGradient>
+    <radialGradient id="glow2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8f7bff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#8f7bff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="160" height="160" rx="36" fill="url(#bg2)"/>
+
+  <g transform="translate(80,80)">
+    <circle r="58" fill="url(#glow2)"/>
+    <path d="M 18 -38 A 40 40 0 1 0 18 38 A 31 31 0 1 1 18 -38 Z" fill="url(#moon2)"/>
+    <path d="M 25 -15 L 29 -5 L 39 -1 L 29 3 L 25 13 L 21 3 L 11 -1 L 21 -5 Z" fill="#efe9ff"/>
+  </g>
+</svg>
