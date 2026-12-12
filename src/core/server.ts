@@ -6,6 +6,8 @@ import type {
   ServerImplementation,
 } from "./types";
 import { stat, watch } from "node:fs/promises";
+
+import { pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 import { debounce } from "./utils";
 import type { FileChangeInfo } from "node:fs/promises";
@@ -123,7 +125,7 @@ async function tryImport<T extends any = any>(
     throw error;
   }
 
-  let importPath = filepath.absolute;
+  let importPath = pathToFileURL(filepath.absolute).href;
   if (isDev) {
     importPath += "?t=" + performance.now();
   }

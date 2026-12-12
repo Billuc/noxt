@@ -14,13 +14,15 @@
  *  limitations under the License.
  **/
 
+import { pathToFileURL } from "node:url";
+
 export async function importModule(
   modulePath: string,
   intendedExports: string[],
 ): Promise<Record<string, unknown> | null> {
   let moduleExports: Record<string, unknown>;
   try {
-    moduleExports = await import(modulePath);
+    moduleExports = await import(pathToFileURL(modulePath).href);
   } catch (error) {
     throw new Error(`Failed to import module "${modulePath}".`, {
       cause: error,

@@ -13,6 +13,8 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  **/
+import { pathToFileURL } from "node:url";
+
 import type { SSRRouteEntry } from "./types";
 import type { HttpMethod } from "../core/types";
 
@@ -53,7 +55,7 @@ function generateImportsCode(importMap: SSRByFileMap): string[] {
       .map((m) => `${m} as ${importData.prefix}_${m}`)
       .toArray();
     imports.push(
-      `import { ${importElements.join(", ")} } from ${JSON.stringify(fileToImport)};`,
+      `import { ${importElements.join(", ")} } from ${JSON.stringify(pathToFileURL(fileToImport).href)};`,
     );
   }
 
