@@ -5,6 +5,8 @@ import { discoverSSRRoutes, generateSSRFile } from "../../../src/ssr/build";
 import { describe, it, expect, beforeEach, afterEach } from "../../test-utils.ts";
 import { existsSync } from "node:fs";
 import path from "node:path";
+
+import { pathToFileURL } from "node:url";
 import { mkdir, rm, writeFile, readFile } from "node:fs/promises";
 import { Path } from "../../../src/core/fs";
 import type { SSRRouteEntry } from "../../../src/ssr/types";
@@ -375,7 +377,7 @@ describe("ssr/build", () => {
     });
 
     it("should serve rendered HTML for a discovered query route", async () => {
-      const mod = await import(path.join(SSR_DIR, "greeting.ts"));
+      const mod = await import(pathToFileURL(path.join(SSR_DIR, "greeting.ts")).href);
       const res: Response = await mod.GET.handler(
         new Request("http://localhost/ssr/greeting?name=Ann"),
       );
@@ -386,7 +388,7 @@ describe("ssr/build", () => {
     });
 
     it("should return 400 for a query route with invalid input", async () => {
-      const mod = await import(path.join(SSR_DIR, "greeting.ts"));
+      const mod = await import(pathToFileURL(path.join(SSR_DIR, "greeting.ts")).href);
       const res: Response = await mod.GET.handler(
         new Request("http://localhost/ssr/greeting"),
       );
@@ -396,7 +398,7 @@ describe("ssr/build", () => {
 
     it("should serve rendered HTML for a discovered mutation route", async () => {
       const { toBody } = await import("../../../src/core/url");
-      const mod = await import(path.join(SSR_DIR, "greeting.ts"));
+      const mod = await import(pathToFileURL(path.join(SSR_DIR, "greeting.ts")).href);
       const res: Response = await mod.POST.handler(
         new Request("http://localhost/ssr/greeting", {
           method: "POST",

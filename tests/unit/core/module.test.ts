@@ -14,6 +14,16 @@ describe("importModule", () => {
     await rm(TEST_DIR, { recursive: true, force: true });
   });
 
+  it("imports a module from an absolute path", async () => {
+    const modulePath = path.join(TEST_DIR, "absolute-path.ts");
+    await writeFile(modulePath, "export const GET = true;\n");
+
+    const imported = await importModule(modulePath, ["GET"]);
+
+    expect(imported).not.toBeNull();
+    expect(imported!["GET"]).toBe(true);
+  });
+
   it("warns about exports outside the intended set", async () => {
     const modulePath = path.join(TEST_DIR, "valid.ts");
     await writeFile(
