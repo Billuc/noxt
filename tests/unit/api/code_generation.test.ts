@@ -1,3 +1,5 @@
+import { pathToFileURL } from "node:url";
+
 import { describe, it, expect } from "../../test-utils.ts";
 import { generateApiUtilsCode } from "../../../src/api/code_generation";
 import type { APIEndpointEntry } from "../../../src/api/types";
@@ -56,7 +58,7 @@ export { type ApiRoutes, handlers };
 
       expect(code).toContain(
         "import { GET as _api_test_GET } from " +
-          JSON.stringify(apiTestEntry.file.absolute),
+          JSON.stringify(pathToFileURL(apiTestEntry.file.absolute).href),
       );
       expect(code).toContain(
         '{\n  \"/api/test\": {\n    \"GET\": _api_test_GET\n  }\n}',
@@ -72,7 +74,7 @@ export { type ApiRoutes, handlers };
 
       expect(code).toContain(
         "import { GET as _api_test_GET, POST as _api_test_POST } from " +
-          JSON.stringify(getApiTestEntry.file.absolute),
+          JSON.stringify(pathToFileURL(getApiTestEntry.file.absolute).href),
       );
       expect(code).toContain(`{
   \"/api/test\": {
@@ -95,11 +97,11 @@ export { type ApiRoutes, handlers };
 
       expect(code).toContain(
         "import { GET as _api_users_GET } from " +
-          JSON.stringify(getApiUsersEntry.file.absolute),
+          JSON.stringify(pathToFileURL(getApiUsersEntry.file.absolute).href),
       );
       expect(code).toContain(
         "import { POST as _api_posts_POST } from " +
-          JSON.stringify(postApiPostsEntry.file.absolute),
+          JSON.stringify(pathToFileURL(postApiPostsEntry.file.absolute).href),
       );
       expect(code).toContain(`{
   \"/api/users\": {
@@ -123,7 +125,7 @@ export { type ApiRoutes, handlers };
 
       expect(code).toContain(
         "import { GET as _api_v1_users_GET } from " +
-          JSON.stringify(getApiUsersEntry.file.absolute),
+          JSON.stringify(pathToFileURL(getApiUsersEntry.file.absolute).href),
       );
       expect(code).toContain('"GET": _api_v1_users_GET');
     });
@@ -162,7 +164,7 @@ export { type ApiRoutes, handlers };
 
       expect(code).toContain(
         "import { GET as _api_test_route_GET } from " +
-          JSON.stringify(entryWithDash.file.absolute),
+          JSON.stringify(pathToFileURL(entryWithDash.file.absolute).href),
       );
       expect(code).toContain('"GET": _api_test_route_GET');
     });
@@ -204,15 +206,15 @@ export { type ApiRoutes, handlers };
 
       expect(code).toContain(
         "import { GET as _api_GET } from " +
-          JSON.stringify(apiEntry.file.absolute),
+          JSON.stringify(pathToFileURL(apiEntry.file.absolute).href),
       );
       expect(code).toContain(
         "import { GET as _api_users_GET } from " +
-          JSON.stringify(apiUsersEntry.file.absolute),
+          JSON.stringify(pathToFileURL(apiUsersEntry.file.absolute).href),
       );
       expect(code).toContain(
         "import { PUT as _api_users_create_PUT } from " +
-          JSON.stringify(nestedEntry.file.absolute),
+          JSON.stringify(pathToFileURL(nestedEntry.file.absolute).href),
       );
     });
   });

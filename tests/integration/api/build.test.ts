@@ -5,6 +5,8 @@ import { discoverAPIs, generateAPIFile } from "../../../src/api/build";
 import { describe, it, expect, beforeEach, afterEach } from "../../test-utils.ts";
 import { existsSync } from "node:fs";
 import path from "node:path";
+
+import { pathToFileURL } from "node:url";
 import { mkdir, rm, writeFile, readFile } from "node:fs/promises";
 import { Path } from "../../../src/core/fs";
 import type { APIEndpointEntry } from "../../../src/api/types";
@@ -460,7 +462,7 @@ export { type ApiRoutes, handlers };
       const content = await readFile(utilsFile(), "utf8");
       expect(content).toMatch(
         new RegExp(
-          `import \\{ GET as _api_users_GET \\} from ${escapeRegExp(JSON.stringify(path.resolve(usersFile)))};`,
+          `import \\{ GET as _api_users_GET \\} from ${escapeRegExp(JSON.stringify(pathToFileURL(path.resolve(usersFile)).href))};`,
         ),
       );
       expect(content).toMatch(
@@ -483,12 +485,12 @@ export { type ApiRoutes, handlers };
       const content = await readFile(utilsFile(), "utf8");
       expect(content).toMatch(
         new RegExp(
-          `import \\{ GET as _api_users_GET, POST as _api_users_POST \\} from ${escapeRegExp(JSON.stringify(path.resolve(usersFile)))};`,
+          `import \\{ GET as _api_users_GET, POST as _api_users_POST \\} from ${escapeRegExp(JSON.stringify(pathToFileURL(path.resolve(usersFile)).href))};`,
         ),
       );
       expect(content).toMatch(
         new RegExp(
-          `import \\{ GET as _api_posts_GET, DELETE as _api_posts_DELETE \\} from ${escapeRegExp(JSON.stringify(path.resolve(postsFile)))};`,
+          `import \\{ GET as _api_posts_GET, DELETE as _api_posts_DELETE \\} from ${escapeRegExp(JSON.stringify(pathToFileURL(path.resolve(postsFile)).href))};`,
         ),
       );
       expect(content).toMatch(
@@ -550,6 +552,16 @@ export { type ApiRoutes, handlers };
       const content = await readFile(utilsFile(), "utf8");
 
       expect(content).not.toBe("to overwrite");
+    });
+
+    it("should generate a file that Node can import by absolute path", async () => {
+      const { endpointEntries } = await discoverAPIs();
+      await generateAPIFile({ endpointEntries });
+
+      const mod = await import(pathToFileURL(utilsFile()).href);
+
+      expect(mod.handlers).toBeDefined();
+      expect(typeof mod.handlers["/api/health"]?.GET).toBe("function");
     });
   });
 });

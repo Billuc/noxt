@@ -459,7 +459,7 @@ export { type SSRRoutes, handlers };
       const content = await readFile(utilsFile(), "utf8");
       expect(content).toMatch(
         new RegExp(
-          `import \\{ GET as _ssr_greeting_GET \\} from ${escapeRegExp(JSON.stringify(path.resolve(greetingFile)))};`,
+          `import \\{ GET as _ssr_greeting_GET \\} from ${escapeRegExp(JSON.stringify(pathToFileURL(path.resolve(greetingFile)).href))};`,
         ),
       );
       expect(content).toMatch(
@@ -482,12 +482,12 @@ export { type SSRRoutes, handlers };
       const content = await readFile(utilsFile(), "utf8");
       expect(content).toMatch(
         new RegExp(
-          `import \\{ GET as _ssr_greeting_GET, POST as _ssr_greeting_POST \\} from ${escapeRegExp(JSON.stringify(path.resolve(greetingFile)))};`,
+          `import \\{ GET as _ssr_greeting_GET, POST as _ssr_greeting_POST \\} from ${escapeRegExp(JSON.stringify(pathToFileURL(path.resolve(greetingFile)).href))};`,
         ),
       );
       expect(content).toMatch(
         new RegExp(
-          `import \\{ GET as _ssr_feed_GET, DELETE as _ssr_feed_DELETE \\} from ${escapeRegExp(JSON.stringify(path.resolve(feedFile)))};`,
+          `import \\{ GET as _ssr_feed_GET, DELETE as _ssr_feed_DELETE \\} from ${escapeRegExp(JSON.stringify(pathToFileURL(path.resolve(feedFile)).href))};`,
         ),
       );
       expect(content).toMatch(
@@ -547,6 +547,16 @@ export { type SSRRoutes, handlers };
       const content = await readFile(utilsFile(), "utf8");
 
       expect(content).not.toBe("to overwrite");
+    });
+
+    it("should generate a file that Node can import by absolute path", async () => {
+      const { ssrRouteEntries } = await discoverSSRRoutes();
+      await generateSSRFile({ ssrRouteEntries });
+
+      const mod = await import(pathToFileURL(utilsFile()).href);
+
+      expect(mod.handlers).toBeDefined();
+      expect(typeof mod.handlers["/ssr/greeting"]?.GET).toBe("function");
     });
   });
 });
