@@ -6,6 +6,7 @@ import {
   generateWebManifestCode,
   generateServiceWorkerRegistrationCode,
   generatePWAMetadataCode,
+  injectPWACode,
 } from "../../../src/pwa/code_generation";
 import type { PWAConfig } from "../../../src/pwa/types";
 import { describe, it, expect } from "../../test-utils.ts";
@@ -77,6 +78,18 @@ describe("generateServiceWorkerCode", () => {
     expect(result).not.toContain('"/sw.js"');
     expect(result).toContain("/manifest.webmanifest");
   });
+
+  it("should deduplicate precache URLs", () => {
+    const manifest = { "/": "index.html", "/assets/icon.png": "dist/assets/icon.png" };
+    const result = generateServiceWorkerCode(manifest, "v1", [
+      "/assets/icon.png",
+      "/manifest.webmanifest",
+      "/manifest.webmanifest",
+    ]);
+    expect(result).toContain(
+      'const PRECACHE_URLS = ["/","/assets/icon.png","/manifest.webmanifest"];',
+    );
+  });
 });
 
 describe("generateWebManifestCode", () => {
@@ -93,7 +106,7 @@ describe("generateWebManifestCode", () => {
     expect(parsed.name).toBe("My App");
     expect(parsed.short_name).toBe("MyApp");
     expect(parsed.icons).toHaveLength(1);
-    expect(parsed.icons[0].src).toBe("/icon-192.png");
+    expect(parsed.icons[0].src).toBe("/assets/icon-192.png");
     expect(parsed.icons[0].sizes).toBe("192x192");
     expect(parsed.icons[0].type).toBe("image/png");
     expect(parsed.start_url).toBe("/");
@@ -105,7 +118,7 @@ describe("generateWebManifestCode", () => {
     const result = generateWebManifestCode(minimalConfig, "/my-app");
     const parsed = JSON.parse(result);
 
-    expect(parsed.icons[0].src).toBe("/my-app/icon-192.png");
+    expect(parsed.icons[0].src).toBe("/my-app/assets/icon-192.png");
     expect(parsed.start_url).toBe("/my-app");
     expect(parsed.scope).toBe("/my-app");
   });
@@ -154,7 +167,7 @@ describe("generateWebManifestCode", () => {
     expect(parsed.icons[1].type).toBe("image/webp");
   });
 
-  it("should keep absolute icon paths unchanged", () => {
+  it("should use the copied assets path for absolute icon sources", () => {
     const config: PWAConfig = {
       name: "App",
       shortName: "App",
@@ -163,7 +176,7 @@ describe("generateWebManifestCode", () => {
     const result = generateWebManifestCode(config, "/base");
     const parsed = JSON.parse(result);
 
-    expect(parsed.icons[0].src).toBe("/static/icon.png");
+    expect(parsed.icons[0].src).toBe("/base/assets/icon.png");
   });
 
   it("should resolve relative startUrl and scope with base", () => {
@@ -208,8 +221,8 @@ describe("generatePWAMetadataCode", () => {
 
     expect(result).toContain('<link rel="manifest" href="/manifest.webmanifest">');
     expect(result).toContain('<meta name="theme-color" content="#ffffff">');
-    expect(result).toContain('<link rel="icon" href="/icon.png">');
-    expect(result).toContain('<link rel="apple-touch-icon" href="/icon.png">');
+    expect(result).toContain('<link rel="icon" href="/assets/icon.png">');
+    expect(result).toContain('<link rel="apple-touch-icon" href="/assets/icon.png">');
   });
 
   it("should resolve URLs with base path", () => {
@@ -221,7 +234,7 @@ describe("generatePWAMetadataCode", () => {
     const result = generatePWAMetadataCode(config, "/my-app");
 
     expect(result).toContain('<link rel="manifest" href="/my-app/manifest.webmanifest">');
-    expect(result).toContain('<link rel="icon" href="/my-app/icon.png">');
+    expect(result).toContain('<link rel="icon" href="/my-app/assets/icon.png">');
   });
 
   it("should omit theme-color when not configured", () => {
@@ -233,5 +246,31 @@ describe("generatePWAMetadataCode", () => {
     const result = generatePWAMetadataCode(config);
 
     expect(result).not.toContain("theme-color");
+  });
+});
+
+describe("injectPWACode", () => {
+  const config: PWAConfig = {
+    name: "App",
+    shortName: "App",
+    icons: [{ src: "icon.png", sizes: "192x192" }],
+    themeColor: "#ffffff",
+  };
+
+  it("should inject metadata and registration into an HTML page", () => {
+    const html = "<!DOCTYPE html><html><head><title>App</title></head><body><main>App</main></body></html>";
+    const result = injectPWACode(html, config, "/my-app");
+
+    expect(result).toContain('<link rel="manifest" href="/my-app/manifest.webmanifest">');
+    expect(result).toContain('navigator.serviceWorker.register("/my-app/sw.js")');
+    expect(result.indexOf('rel="manifest"') < result.indexOf("</head>")).toBe(true);
+    expect(result.indexOf("serviceWorker.register") < result.indexOf("</body>")).toBe(true);
+  });
+
+  it("should not duplicate existing PWA code", () => {
+    const html = "<html><head><link rel=\"manifest\" href=\"/manifest.webmanifest\"></head><body><script>navigator.serviceWorker.register('/sw.js');</script></body></html>";
+    const result = injectPWACode(html, config);
+
+    expect(result).toBe(html);
   });
 });

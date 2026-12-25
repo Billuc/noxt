@@ -150,6 +150,24 @@ describe("core/build", () => {
       expect(manifest["/sw.js"]).toBe("dist\\sw.js".replaceAll("\\", path.sep));
     });
 
+    it("should map generated PWA files with the base prefix", async () => {
+      const { routeMapFile } = await generateRouteMap({
+        manifestFile: Path.fromRelative("dist/manifest.webmanifest"),
+        iconFiles: [Path.fromRelative("dist/assets/icon.png")],
+        base: "/docs",
+      });
+      const manifest = JSON.parse(
+        await readFile(routeMapFile.absolute, "utf-8"),
+      );
+
+      expect(manifest["/docs/manifest.webmanifest"]).toBe(
+        "dist\\manifest.webmanifest".replaceAll("\\", path.sep),
+      );
+      expect(manifest["/docs/assets/icon.png"]).toBe(
+        "dist\\assets\\icon.png".replaceAll("\\", path.sep),
+      );
+    });
+
     it("should apply the base prefix to every public path", async () => {
       const pages: RouteData[] = [
         {

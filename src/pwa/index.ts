@@ -5,5 +5,4 @@ export {
   generateServiceWorkerRegistrationCode,
   generatePWAMetadataCode,
 } from "./code_generation";
-export { ServiceWorkerRegistration } from "./ServiceWorkerRegistration";
 export type { PWAConfig, PWAIcon } from "./types";

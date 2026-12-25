@@ -16,6 +16,7 @@
 import * as path from "node:path";
 import {
   writeFile,
+  readFile,
   copyFile,
   distPath,
   Path,
@@ -25,8 +26,10 @@ import { toPublicPath } from "../core/utils";
 import {
   generateServiceWorkerCode,
   generateWebManifestCode,
+  injectPWACode,
 } from "./code_generation";
 import type { PWAConfig } from "./types";
+import { getPWAIconFileName, getPWAIconPublicPath } from "./utils";
 
 export async function generateServiceWorker({
   manifest,
@@ -35,40 +38,42 @@ export async function generateServiceWorker({
   version,
 }: {
   manifest: Record<string, string>;
-  pwa?: PWAConfig;
+  pwa: PWAConfig;
   base?: string;
   version?: string;
 }): Promise<{
   serviceWorkerFile: Path;
-  manifestFile?: Path;
-  iconFiles?: Path[];
+  manifestFile: Path;
+  iconFiles: Path[];
 }> {
-  const extraPrecacheUrls: string[] = [];
-  let manifestFile: Path | undefined;
+  const extraPrecacheUrls = [toPublicPath("manifest.webmanifest", base ?? "")];
+  const manifestFile = Path.fromRelative(distPath("manifest.webmanifest"));
+  await writeFile(manifestFile.absolute, generateWebManifestCode(pwa, base));
+  console.log(`Generated web app manifest at ${manifestFile.absolute}`);
+
   const iconFiles: Path[] = [];
+  for (const icon of pwa.icons) {
+    const iconSrc = path.isAbsolute(icon.src)
+      ? icon.src
+      : path.join(ASSETS_DIR, icon.src);
+    const iconFileName = getPWAIconFileName(icon);
+    const iconDest = distPath("assets", iconFileName);
+    await copyFile(path.resolve(iconSrc), iconDest);
+    const iconPath = Path.fromRelative(iconDest);
+    iconFiles.push(iconPath);
+    extraPrecacheUrls.push(getPWAIconPublicPath(icon, base));
+    console.log(`Copied PWA icon to ${iconDest}`);
+  }
 
-  if (pwa) {
-    const manifestJson = generateWebManifestCode(pwa, base);
-    manifestFile = Path.fromRelative(distPath("manifest.webmanifest"));
-    await writeFile(manifestFile.absolute, manifestJson);
-    console.log(`Generated web app manifest at ${manifestFile.absolute}`);
-    extraPrecacheUrls.push(toPublicPath("manifest.webmanifest", base ?? ""));
-
-    for (const icon of pwa.icons) {
-      const iconSrc = icon.src.startsWith("/")
-        ? icon.src
-        : path.join(ASSETS_DIR, icon.src);
-      const iconFileName = path.basename(icon.src);
-      const iconDest = distPath("assets", iconFileName);
-      await copyFile(
-        path.isAbsolute(iconSrc) ? iconSrc : path.resolve(iconSrc),
-        iconDest,
-      );
-      const iconPath = Path.fromRelative(iconDest);
-      iconFiles.push(iconPath);
-      extraPrecacheUrls.push(toPublicPath(`assets/${iconFileName}`, base ?? ""));
-      console.log(`Copied PWA icon to ${iconDest}`);
-    }
+  const htmlFiles = new Set(
+    Object.values(manifest).filter(
+      (file) => path.extname(file).toLowerCase() === ".html",
+    ),
+  );
+  for (const file of htmlFiles) {
+    const absolute = path.resolve(file);
+    const html = await readFile(absolute);
+    await writeFile(absolute, injectPWACode(html, pwa, base));
   }
 
   const code = generateServiceWorkerCode(manifest, version, extraPrecacheUrls);
@@ -76,9 +81,5 @@ export async function generateServiceWorker({
   await writeFile(swPath.absolute, code);
   console.log(`Generated service worker at ${swPath.absolute}`);
 
-  return {
-    serviceWorkerFile: swPath,
-    ...(manifestFile ? { manifestFile } : {}),
-    ...(iconFiles.length > 0 ? { iconFiles } : {}),
-  };
+  return { serviceWorkerFile: swPath, manifestFile, iconFiles };
 }

@@ -124,17 +124,19 @@ Noxt can generate a complete PWA setup during the build: a web app manifest
 (`manifest.webmanifest`), icons copied to the output, and a service worker
 (`sw.js`) that precaches the manifest and icons alongside your pages.
 
-Provide a `pwa` config when calling `generateServiceWorker` in your build
-script. URLs are resolved against `NOXT_BASE` so subpath deployments (e.g.
-GitHub Pages) work correctly.
+Provide the required `pwa` config immediately before calling
+`generateServiceWorker` in your build script. URLs are resolved against
+`NOXT_BASE` so subpath deployments (e.g. GitHub Pages) work correctly.
 
 ```ts
 // build.ts
 const base = Bun.env.NOXT_BASE ?? "";
 
 await BuildPipeline.newPipeline()
+  .with(() => ({ base }))
+  // ... other build steps ...
+  .with(generateStaticPages)
   .with(() => ({
-    base,
     pwa: {
       name: "My App",
       shortName: "MyApp",
@@ -148,40 +150,21 @@ await BuildPipeline.newPipeline()
       display: "standalone",
     },
   }))
-  // ... other build steps ...
-  .with(generateStaticPages)
   .with(generateServiceWorker)
   .build();
 ```
 
-Icon `src` paths are resolved relative to `src/assets` unless they start with
-`/`. The generated `manifest.webmanifest` and copied icons are automatically
-added to the service worker precache.
+Icon `src` paths are resolved relative to `src/assets` unless they are absolute
+file paths. Icons are copied to `dist/assets`, and the generated
+`manifest.webmanifest` and icons are automatically added to the service worker
+precache.
 
-#### Registering the service worker
+#### Automatic page integration
 
-Add the `<ServiceWorkerRegistration />` component to your root layout to
-register the service worker automatically on the client:
-
-```tsx
-import { ServiceWorkerRegistration } from "noxt";
-
-export function Layout({ children }) {
-  return html`
-    <html>
-      <head>
-        <link rel="manifest" href=${useUtilsContext().base + "/manifest.webmanifest"} />
-      </head>
-      <body>
-        ${children}
-        <${ServiceWorkerRegistration} base=${useUtilsContext().base} />
-      </body>
-    </html>
-  `;
-}
-```
-
-Or call `registerServiceWorker(base)` from `noxt/runtime` inside a `useEffect`.
+`generateServiceWorker` adds the manifest, theme-color, and icon links to the
+`<head>` of every generated HTML page, and adds the service-worker registration
+script to its `<body>`. No layout component or runtime registration code is
+required. All injected URLs include the configured base path.
 
 ## Commands
 

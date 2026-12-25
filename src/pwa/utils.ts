@@ -13,20 +13,16 @@
  *  See the License for the specific language governing permissions and
  *  limitations under the License.
  **/
-import { useEffect } from "preact/hooks";
-import { registerServiceWorker } from "../runtime/pwa";
+import * as path from "node:path";
+import { toPublicPath } from "../core/utils";
+import type { PWAIcon } from "./types";
 
-/**
- * Preact component that registers the noxt service worker on mount.
- *
- * Add `<ServiceWorkerRegistration />` to your root layout to enable
- * automatic service worker registration. The `base` prop must match
- * the `NOXT_BASE` used at build time.
- */
-export function ServiceWorkerRegistration({ base }: { base?: string }) {
-  useEffect(() => {
-    registerServiceWorker(base);
-  }, [base]);
+/** Returns the output file name used for a PWA icon. */
+export function getPWAIconFileName(icon: PWAIcon): string {
+  return path.basename(icon.src);
+}
 
-  return null;
+/** Returns the public URL of a copied PWA icon. */
+export function getPWAIconPublicPath(icon: PWAIcon, base: string = ""): string {
+  return toPublicPath(path.posix.join("assets", getPWAIconFileName(icon)), base);
 }

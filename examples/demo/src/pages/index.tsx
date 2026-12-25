@@ -84,11 +84,6 @@ export default function Home() {
             <Island component={SsrFragments} props={{}} />
           </section>
         </main>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');`,
-          }}
-        />
       </body>
     </html>
   );

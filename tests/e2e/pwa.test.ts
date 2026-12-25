@@ -18,25 +18,25 @@
  * E2E: PWA — Service Worker
  *
  * Feature (src/pwa/*):
- *   `generateServiceWorker({ manifest })` (src/pwa/build.ts) calls
- *   `generateServiceWorkerCode(manifest)` (src/pwa/code_generation.ts) and writes
- *   `dist/sw.js` via `writeFile(distPath("sw.js"))`. The code filters
- *   `Object.keys(manifest).filter(url => !/\/sw\.js$/.test(url))` into `PRECACHE_URLS`,
- *   emits `CACHE_NAME = "noxt-v1"` and `PRECACHE_URLS = JSON.stringify(urls)`, plus
- *   `install` (caches.open → cache.addAll(PRECACHE_URLS) + skipWaiting), `activate`
- *   (delete old caches + clients.claim), and `fetch` (only GET, ignores sw.js,
- *   cache-first with network fallback and cache.put). The `manifest` is the
+ *   `generateServiceWorker({ manifest, pwa, base })` (src/pwa/build.ts) writes
+ *   `dist/manifest.webmanifest`, copies PWA icons, injects manifest metadata and
+ *   registration into generated HTML pages, and writes `dist/sw.js` via
+ *   `writeFile(distPath("sw.js"))`. The service worker code filters `sw.js`
+ *   from `PRECACHE_URLS`, deduplicates URLs, and emits install/activate/fetch
+ *   handlers with cache-first network fallback. The `manifest` is the
  *   `Record<string, string>` produced by `generateStaticPages` (src/static/build.ts)
  *   mapping `toPublicPath(url, base)` → output file path.
  *
  * What should be tested:
- *   - `generateServiceWorker` writes `dist/sw.js` and returns `serviceWorkerFile: Path`.
- *   - `generateServiceWorkerCode` excludes `sw.js` (via `/sw\.js$/` regex) from precache list,
- *     stringifies remaining public urls, and emits install/activate/fetch handlers
- *     with correct cache name and `skipWaiting`/`clients.claim`.
- *   - Manifest keys with `base` prefix (via `toPublicPath`) are preserved in `PRECACHE_URLS`.
- *   - Serving `GET /sw.js` returns JS content type and matches `dist/sw.js` bytes;
- *     pages remain servable without registering the worker.
+ *   - `generateServiceWorker` writes the manifest, icons, and `dist/sw.js`, and
+ *     returns their paths.
+ *   - Every generated HTML page contains the manifest link and service-worker
+ *     registration with the configured base path.
+ *   - `generateServiceWorkerCode` excludes `sw.js`, deduplicates precache URLs,
+ *     and emits install/activate/fetch handlers with the correct cache name.
+ *   - Manifest keys with `base` prefix (via `toPublicPath`) are preserved in
+ *     `PRECACHE_URLS`, alongside the manifest and copied icons.
+ *   - Serving `GET /sw.js` returns JS content type and matches `dist/sw.js` bytes.
  *   - Rebuilding with changed manifest changes `dist/sw.js` content.
  */
 
