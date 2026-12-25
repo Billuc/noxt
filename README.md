@@ -124,9 +124,9 @@ Noxt can generate a complete PWA setup during the build: a web app manifest
 (`manifest.webmanifest`), icons copied to the output, and a service worker
 (`sw.js`) that precaches the manifest and icons alongside your pages.
 
-Provide the required `pwa` config immediately before calling
-`generateServiceWorker` in your build script. URLs are resolved against
-`NOXT_BASE` so subpath deployments (e.g. GitHub Pages) work correctly.
+Pass the PWA config directly to `generateServiceWorker` when creating the
+build step. URLs are resolved against `NOXT_BASE` so subpath deployments (e.g.
+GitHub Pages) work correctly.
 
 ```ts
 // build.ts
@@ -136,8 +136,8 @@ await BuildPipeline.newPipeline()
   .with(() => ({ base }))
   // ... other build steps ...
   .with(generateStaticPages)
-  .with(() => ({
-    pwa: {
+  .with(
+    generateServiceWorker({
       name: "My App",
       shortName: "MyApp",
       description: "My awesome application",
@@ -148,9 +148,8 @@ await BuildPipeline.newPipeline()
       themeColor: "#3b82f6",
       backgroundColor: "#ffffff",
       display: "standalone",
-    },
-  }))
-  .with(generateServiceWorker)
+    }),
+  )
   .build();
 ```
 

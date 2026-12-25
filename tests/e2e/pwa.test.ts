@@ -18,9 +18,9 @@
  * E2E: PWA — Service Worker
  *
  * Feature (src/pwa/*):
- *   `generateServiceWorker({ manifest, pwa, base })` (src/pwa/build.ts) writes
- *   `dist/manifest.webmanifest`, copies PWA icons, injects manifest metadata and
- *   registration into generated HTML pages, and writes `dist/sw.js` via
+ *   `generateServiceWorker(pwa)({ manifest, base })` (src/pwa/build.ts) writes
+ *   `dist/manifest.webmanifest`, injects manifest metadata and registration into
+ *   generated HTML pages, and writes `dist/sw.js` via
  *   `writeFile(distPath("sw.js"))`. The service worker code filters `sw.js`
  *   from `PRECACHE_URLS`, deduplicates URLs, and emits install/activate/fetch
  *   handlers with cache-first network fallback. The `manifest` is the
@@ -28,8 +28,8 @@
  *   mapping `toPublicPath(url, base)` → output file path.
  *
  * What should be tested:
- *   - `generateServiceWorker` writes the manifest, icons, and `dist/sw.js`, and
- *     returns their paths.
+ *   - `generateServiceWorker` writes the manifest and `dist/sw.js`, and returns
+ *     their paths. Icons are copied by `generateStaticPages` as assets.
  *   - Every generated HTML page contains the manifest link and service-worker
  *     registration with the configured base path.
  *   - `generateServiceWorkerCode` excludes `sw.js`, deduplicates precache URLs,

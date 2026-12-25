@@ -147,10 +147,8 @@ export function generatePWAMetadataCode(
 
 function injectBeforeClosingTag(html: string, tag: string, code: string): string {
   const closingTag = new RegExp(`</${tag}\\s*>`, "i");
-  if (closingTag.test(html)) {
-    return html.replace(closingTag, () => `${code}\n</${tag}>`);
-  }
-  return `${html}\n${code}`;
+  if (!closingTag.test(html)) return html;
+  return html.replace(closingTag, () => `${code}\n</${tag}>`);
 }
 
 /** Adds PWA metadata and service-worker registration to a rendered HTML page. */

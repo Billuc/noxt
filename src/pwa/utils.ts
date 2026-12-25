@@ -17,12 +17,8 @@ import * as path from "node:path";
 import { toPublicPath } from "../core/utils";
 import type { PWAIcon } from "./types";
 
-/** Returns the output file name used for a PWA icon. */
-export function getPWAIconFileName(icon: PWAIcon): string {
-  return path.basename(icon.src);
-}
-
-/** Returns the public URL of a copied PWA icon. */
+/** Returns the public URL of an icon stored in `src/assets`. */
 export function getPWAIconPublicPath(icon: PWAIcon, base: string = ""): string {
-  return toPublicPath(path.posix.join("assets", getPWAIconFileName(icon)), base);
+  const iconPath = icon.src.replaceAll("\\", "/").replace(/^\/+/, "");
+  return toPublicPath(path.posix.join("assets", iconPath), base);
 }

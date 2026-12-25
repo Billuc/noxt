@@ -176,7 +176,7 @@ describe("generateWebManifestCode", () => {
     const result = generateWebManifestCode(config, "/base");
     const parsed = JSON.parse(result);
 
-    expect(parsed.icons[0].src).toBe("/base/assets/icon.png");
+    expect(parsed.icons[0].src).toBe("/base/assets/static/icon.png");
   });
 
   it("should resolve relative startUrl and scope with base", () => {
@@ -269,6 +269,13 @@ describe("injectPWACode", () => {
 
   it("should not duplicate existing PWA code", () => {
     const html = "<html><head><link rel=\"manifest\" href=\"/manifest.webmanifest\"></head><body><script>navigator.serviceWorker.register('/sw.js');</script></body></html>";
+    const result = injectPWACode(html, config);
+
+    expect(result).toBe(html);
+  });
+
+  it("should not append code after HTML when closing tags are missing", () => {
+    const html = "<html><head><title>App</title></html>";
     const result = injectPWACode(html, config);
 
     expect(result).toBe(html);

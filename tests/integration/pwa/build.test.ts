@@ -2,29 +2,26 @@ import { afterEach, beforeEach, describe, expect, it } from "../../test-utils.ts
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { generateServiceWorker } from "../../../src/pwa/build";
+import { generateStaticPages } from "../../../src/static/build";
+import { Path } from "../../../src/core/fs";
 
 const TEST_DIR = path.join(import.meta.dirname, "test-pwa-project");
 const originalCwd = process.cwd();
 
 async function setupTestProject() {
   await mkdir(path.join(TEST_DIR, "src", "assets"), { recursive: true });
-  await mkdir(path.join(TEST_DIR, "dist", "about"), { recursive: true });
-  await mkdir(path.join(TEST_DIR, "dist", "assets"), { recursive: true });
+  await mkdir(path.join(TEST_DIR, "src", "pages"), { recursive: true });
   await writeFile(
     path.join(TEST_DIR, "src", "assets", "icon.svg"),
     "<svg></svg>",
   );
   await writeFile(
-    path.join(TEST_DIR, "dist", "index.html"),
+    path.join(TEST_DIR, "src", "pages", "index.html"),
     "<!DOCTYPE html><html><head><title>Home</title></head><body><h1>Home</h1></body></html>",
   );
   await writeFile(
-    path.join(TEST_DIR, "dist", "about", "index.html"),
+    path.join(TEST_DIR, "src", "pages", "about.html"),
     "<!DOCTYPE html><html><head><title>About</title></head><body><h1>About</h1></body></html>",
-  );
-  await writeFile(
-    path.join(TEST_DIR, "dist", "assets", "style.css"),
-    "body {}",
   );
 }
 
@@ -42,27 +39,48 @@ describe("generateServiceWorker", () => {
   });
 
   it("generates the manifest and injects PWA code into every page", async () => {
-    const result = await generateServiceWorker({
-      manifest: {
-        "/docs/": path.join("dist", "index.html"),
-        "/docs/about": path.join("dist", "about", "index.html"),
-        "/docs/assets/style.css": path.join("dist", "assets", "style.css"),
-      },
-      pwa: {
-        name: "Test App",
-        shortName: "Test",
-        icons: [{ src: "icon.svg", sizes: "any" }],
-        themeColor: "#ffffff",
-      },
+    const { manifest } = await generateStaticPages({
+      pages: [
+        {
+          url: "/",
+          file: Path.fromAbsolute(
+            path.join(TEST_DIR, "src", "pages", "index.html"),
+          ),
+        },
+        {
+          url: "/about",
+          file: Path.fromAbsolute(
+            path.join(TEST_DIR, "src", "pages", "about.html"),
+          ),
+        },
+      ],
+      islands: [],
+      assets: [
+        {
+          url: "/assets/icon.svg",
+          file: Path.fromAbsolute(
+            path.join(TEST_DIR, "src", "assets", "icon.svg"),
+          ),
+        },
+      ],
       base: "/docs",
-      version: "v1",
     });
+
+    const result = await generateServiceWorker({
+      name: "Test App",
+      shortName: "Test",
+      icons: [{ src: "icon.svg", sizes: "any" }],
+      themeColor: "#ffffff",
+    })({ manifest, base: "/docs", version: "v1" });
 
     const webManifest = JSON.parse(
       (await readFile(path.join(TEST_DIR, "dist", "manifest.webmanifest"))).toString(),
     );
     expect(webManifest.icons[0].src).toBe("/docs/assets/icon.svg");
     expect(webManifest.icons[0].type).toBe("image/svg+xml");
+    expect(
+      (await readFile(path.join(TEST_DIR, "dist", "assets", "icon.svg"))).toString(),
+    ).toBe("<svg></svg>");
 
     const home = (
       await readFile(path.join(TEST_DIR, "dist", "index.html"))
@@ -85,8 +103,7 @@ describe("generateServiceWorker", () => {
     expect(serviceWorker).toContain('"/docs/manifest.webmanifest"');
     expect(serviceWorker).toContain('"/docs/assets/icon.svg"');
     expect(serviceWorker).toContain('const CACHE_NAME = "noxt-v1";');
-    expect(result.iconFiles).toHaveLength(1);
-    expect(result.manifestFile.absolute).toBe(
+    expect(result.webmanifestFile.absolute).toBe(
       path.join(TEST_DIR, "dist", "manifest.webmanifest"),
     );
   });
