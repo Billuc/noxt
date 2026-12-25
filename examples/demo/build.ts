@@ -32,7 +32,18 @@ const base = Bun.env.NOXT_BASE ?? "";
 
 // Islands first: pages embed them via <Island>, so they must be prerendered first.
 const context = await BuildPipeline.newPipeline()
-  .with(() => ({ base }))
+  .with(() => ({
+    base,
+    pwa: {
+      name: "Noxt Demo",
+      shortName: "Noxt",
+      description: "Demo hub for the Noxt framework",
+      icons: [{ src: "logo.svg", sizes: "any", type: "image/svg+xml" }],
+      themeColor: "#3b82f6",
+      backgroundColor: "#ffffff",
+      display: "standalone" as const,
+    },
+  }))
   .with(discoverIslands)
   .with(prerenderIslands)
   .with(discoverAssets)

@@ -30,3 +30,4 @@ export { sharedSignal } from "./signal";
 export type { Signal } from "@preact/signals";
 export { useUtilsContext } from "./context";
 export type { NoxtContextDefinitions } from "./context";
+export { registerServiceWorker } from "./pwa";

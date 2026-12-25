@@ -118,6 +118,71 @@ import { prepareIsland } from "noxt";
 const HelloIsland = await prepareIsland(Hello);
 ```
 
+### Progressive Web App (PWA)
+
+Noxt can generate a complete PWA setup during the build: a web app manifest
+(`manifest.webmanifest`), icons copied to the output, and a service worker
+(`sw.js`) that precaches the manifest and icons alongside your pages.
+
+Provide a `pwa` config when calling `generateServiceWorker` in your build
+script. URLs are resolved against `NOXT_BASE` so subpath deployments (e.g.
+GitHub Pages) work correctly.
+
+```ts
+// build.ts
+const base = Bun.env.NOXT_BASE ?? "";
+
+await BuildPipeline.newPipeline()
+  .with(() => ({
+    base,
+    pwa: {
+      name: "My App",
+      shortName: "MyApp",
+      description: "My awesome application",
+      icons: [
+        { src: "icon-192.png", sizes: "192x192" },
+        { src: "icon-512.png", sizes: "512x512", purpose: "any maskable" },
+      ],
+      themeColor: "#3b82f6",
+      backgroundColor: "#ffffff",
+      display: "standalone",
+    },
+  }))
+  // ... other build steps ...
+  .with(generateStaticPages)
+  .with(generateServiceWorker)
+  .build();
+```
+
+Icon `src` paths are resolved relative to `src/assets` unless they start with
+`/`. The generated `manifest.webmanifest` and copied icons are automatically
+added to the service worker precache.
+
+#### Registering the service worker
+
+Add the `<ServiceWorkerRegistration />` component to your root layout to
+register the service worker automatically on the client:
+
+```tsx
+import { ServiceWorkerRegistration } from "noxt";
+
+export function Layout({ children }) {
+  return html`
+    <html>
+      <head>
+        <link rel="manifest" href=${useUtilsContext().base + "/manifest.webmanifest"} />
+      </head>
+      <body>
+        ${children}
+        <${ServiceWorkerRegistration} base=${useUtilsContext().base} />
+      </body>
+    </html>
+  `;
+}
+```
+
+Or call `registerServiceWorker(base)` from `noxt/runtime` inside a `useEffect`.
+
 ## Commands
 
 - `npm install` — Install dependencies.

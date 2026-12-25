@@ -1,7 +1,13 @@
 /**
  * Unit tests for src/pwa/code_generation.ts
  */
-import { generateServiceWorkerCode } from "../../../src/pwa/code_generation";
+import {
+  generateServiceWorkerCode,
+  generateWebManifestCode,
+  generateServiceWorkerRegistrationCode,
+  generatePWAMetadataCode,
+} from "../../../src/pwa/code_generation";
+import type { PWAConfig } from "../../../src/pwa/types";
 import { describe, it, expect } from "../../test-utils.ts";
 
 describe("generateServiceWorkerCode", () => {
@@ -48,5 +54,184 @@ describe("generateServiceWorkerCode", () => {
     expect(result).toContain(
       'const PRECACHE_URLS = ["/index.html","/styles.css","/script.js"];',
     );
+  });
+
+  it("should include extra precache URLs", () => {
+    const manifest = { "/": "index.html" };
+    const result = generateServiceWorkerCode(manifest, "v1", [
+      "/manifest.webmanifest",
+      "/assets/icon.png",
+    ]);
+    expect(result).toContain(
+      'const PRECACHE_URLS = ["/","/manifest.webmanifest","/assets/icon.png"];',
+    );
+    expect(result).toContain('const CACHE_NAME = "noxt-v1";');
+  });
+
+  it("should filter sw.js from extra URLs", () => {
+    const manifest = { "/": "index.html" };
+    const result = generateServiceWorkerCode(manifest, "v1", [
+      "/sw.js",
+      "/manifest.webmanifest",
+    ]);
+    expect(result).not.toContain('"/sw.js"');
+    expect(result).toContain("/manifest.webmanifest");
+  });
+});
+
+describe("generateWebManifestCode", () => {
+  const minimalConfig: PWAConfig = {
+    name: "My App",
+    shortName: "MyApp",
+    icons: [{ src: "icon-192.png", sizes: "192x192" }],
+  };
+
+  it("should generate a minimal web manifest", () => {
+    const result = generateWebManifestCode(minimalConfig);
+    const parsed = JSON.parse(result);
+
+    expect(parsed.name).toBe("My App");
+    expect(parsed.short_name).toBe("MyApp");
+    expect(parsed.icons).toHaveLength(1);
+    expect(parsed.icons[0].src).toBe("/icon-192.png");
+    expect(parsed.icons[0].sizes).toBe("192x192");
+    expect(parsed.icons[0].type).toBe("image/png");
+    expect(parsed.start_url).toBe("/");
+    expect(parsed.scope).toBe("/");
+    expect(parsed.display).toBe("standalone");
+  });
+
+  it("should resolve URLs with base path", () => {
+    const result = generateWebManifestCode(minimalConfig, "/my-app");
+    const parsed = JSON.parse(result);
+
+    expect(parsed.icons[0].src).toBe("/my-app/icon-192.png");
+    expect(parsed.start_url).toBe("/my-app");
+    expect(parsed.scope).toBe("/my-app");
+  });
+
+  it("should include all optional fields", () => {
+    const config: PWAConfig = {
+      name: "My App",
+      shortName: "MyApp",
+      description: "A great app",
+      icons: [
+        { src: "icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+      ],
+      themeColor: "#3b82f6",
+      backgroundColor: "#ffffff",
+      display: "standalone",
+      startUrl: "/dashboard",
+      scope: "/app",
+    };
+    const result = generateWebManifestCode(config);
+    const parsed = JSON.parse(result);
+
+    expect(parsed.description).toBe("A great app");
+    expect(parsed.theme_color).toBe("#3b82f6");
+    expect(parsed.background_color).toBe("#ffffff");
+    expect(parsed.display).toBe("standalone");
+    expect(parsed.start_url).toBe("/dashboard");
+    expect(parsed.scope).toBe("/app");
+    expect(parsed.icons).toHaveLength(2);
+    expect(parsed.icons[1].purpose).toBe("any");
+  });
+
+  it("should infer icon type from extension", () => {
+    const config: PWAConfig = {
+      name: "App",
+      shortName: "App",
+      icons: [
+        { src: "icon.svg", sizes: "any" },
+        { src: "icon.webp", sizes: "512x512" },
+      ],
+    };
+    const result = generateWebManifestCode(config);
+    const parsed = JSON.parse(result);
+
+    expect(parsed.icons[0].type).toBe("image/svg+xml");
+    expect(parsed.icons[1].type).toBe("image/webp");
+  });
+
+  it("should keep absolute icon paths unchanged", () => {
+    const config: PWAConfig = {
+      name: "App",
+      shortName: "App",
+      icons: [{ src: "/static/icon.png", sizes: "192x192" }],
+    };
+    const result = generateWebManifestCode(config, "/base");
+    const parsed = JSON.parse(result);
+
+    expect(parsed.icons[0].src).toBe("/static/icon.png");
+  });
+
+  it("should resolve relative startUrl and scope with base", () => {
+    const config: PWAConfig = {
+      name: "App",
+      shortName: "App",
+      icons: [{ src: "icon.png", sizes: "192x192" }],
+      startUrl: "dashboard",
+      scope: "app",
+    };
+    const result = generateWebManifestCode(config, "/my-app");
+    const parsed = JSON.parse(result);
+
+    expect(parsed.start_url).toBe("/my-app/dashboard");
+    expect(parsed.scope).toBe("/my-app/app");
+  });
+});
+
+describe("generateServiceWorkerRegistrationCode", () => {
+  it("should generate registration script", () => {
+    const result = generateServiceWorkerRegistrationCode();
+    expect(result).toContain('<script>');
+    expect(result).toContain('"serviceWorker" in navigator');
+    expect(result).toContain('navigator.serviceWorker.register("/sw.js")');
+  });
+
+  it("should resolve sw.js with base path", () => {
+    const result = generateServiceWorkerRegistrationCode("/my-app");
+    expect(result).toContain('navigator.serviceWorker.register("/my-app/sw.js")');
+  });
+});
+
+describe("generatePWAMetadataCode", () => {
+  it("should generate manifest link and icon links", () => {
+    const config: PWAConfig = {
+      name: "App",
+      shortName: "App",
+      icons: [{ src: "icon.png", sizes: "192x192" }],
+      themeColor: "#ffffff",
+    };
+    const result = generatePWAMetadataCode(config);
+
+    expect(result).toContain('<link rel="manifest" href="/manifest.webmanifest">');
+    expect(result).toContain('<meta name="theme-color" content="#ffffff">');
+    expect(result).toContain('<link rel="icon" href="/icon.png">');
+    expect(result).toContain('<link rel="apple-touch-icon" href="/icon.png">');
+  });
+
+  it("should resolve URLs with base path", () => {
+    const config: PWAConfig = {
+      name: "App",
+      shortName: "App",
+      icons: [{ src: "icon.png", sizes: "192x192" }],
+    };
+    const result = generatePWAMetadataCode(config, "/my-app");
+
+    expect(result).toContain('<link rel="manifest" href="/my-app/manifest.webmanifest">');
+    expect(result).toContain('<link rel="icon" href="/my-app/icon.png">');
+  });
+
+  it("should omit theme-color when not configured", () => {
+    const config: PWAConfig = {
+      name: "App",
+      shortName: "App",
+      icons: [{ src: "icon.png", sizes: "192x192" }],
+    };
+    const result = generatePWAMetadataCode(config);
+
+    expect(result).not.toContain("theme-color");
   });
 });
