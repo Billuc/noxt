@@ -37,14 +37,10 @@ export function generateWebManifestCode(
     short_name: config.shortName,
     icons,
     start_url: config.startUrl
-      ? config.startUrl.startsWith("/")
-        ? config.startUrl
-        : toPublicPath(config.startUrl, base)
+      ? toPublicPath(config.startUrl, base)
       : basePath || "/",
     scope: config.scope
-      ? config.scope.startsWith("/")
-        ? config.scope
-        : toPublicPath(config.scope, base)
+      ? toPublicPath(config.scope, base)
       : basePath || "/",
     display: config.display ?? "standalone",
   };

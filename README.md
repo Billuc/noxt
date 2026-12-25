@@ -154,10 +154,10 @@ await BuildPipeline.newPipeline()
   .build();
 ```
 
-Icon `src` paths are resolved relative to `src/assets` unless they are absolute
-file paths. Icons are copied to `dist/assets`, and the generated
-`manifest.webmanifest` and icons are automatically added to the service worker
-precache.
+Icon `src` paths must be relative to `src/assets`. Icons are copied to
+`dist/assets`, and the generated `manifest.webmanifest` and icons are
+automatically added to the service worker precache. The `startUrl` and `scope`
+values are always resolved relative to the configured base path.
 
 #### Automatic page integration
 

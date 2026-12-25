@@ -167,11 +167,11 @@ describe("generateWebManifestCode", () => {
     expect(parsed.icons[1].type).toBe("image/webp");
   });
 
-  it("should use the copied assets path for absolute icon sources", () => {
+  it("should use the copied assets path for nested icon sources", () => {
     const config: PWAConfig = {
       name: "App",
       shortName: "App",
-      icons: [{ src: "/static/icon.png", sizes: "192x192" }],
+      icons: [{ src: "static/icon.png", sizes: "192x192" }],
     };
     const result = generateWebManifestCode(config, "/base");
     const parsed = JSON.parse(result);
@@ -184,8 +184,8 @@ describe("generateWebManifestCode", () => {
       name: "App",
       shortName: "App",
       icons: [{ src: "icon.png", sizes: "192x192" }],
-      startUrl: "dashboard",
-      scope: "app",
+      startUrl: "/dashboard",
+      scope: "/app",
     };
     const result = generateWebManifestCode(config, "/my-app");
     const parsed = JSON.parse(result);

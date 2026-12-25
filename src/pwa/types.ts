@@ -16,7 +16,7 @@
 
 /** An icon entry for the web app manifest. */
 export interface PWAIcon {
-  /** Path to the icon file, relative to `src/assets` or an absolute path. */
+  /** Path to the icon file, relative to `src/assets`. */
   src: string;
   /** Icon sizes, e.g. "192x192", "512x512", or "any" for scalable icons. */
   sizes: string;
@@ -42,8 +42,8 @@ export interface PWAConfig {
   backgroundColor?: string;
   /** Display mode: "fullscreen", "standalone", "minimal-ui", or "browser". */
   display?: "fullscreen" | "standalone" | "minimal-ui" | "browser";
-  /** Start URL when launching from the home screen. Defaults to the base path. */
+  /** Start URL relative to the base path. Defaults to the base path. */
   startUrl?: string;
-  /** URL scope for the service worker. Defaults to the base path. */
+  /** URL scope relative to the base path. Defaults to the base path. */
   scope?: string;
 }

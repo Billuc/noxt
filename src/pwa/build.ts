@@ -53,9 +53,7 @@ export async function generateServiceWorker({
 
   const iconFiles: Path[] = [];
   for (const icon of pwa.icons) {
-    const iconSrc = path.isAbsolute(icon.src)
-      ? icon.src
-      : path.join(ASSETS_DIR, icon.src);
+    const iconSrc = path.join(ASSETS_DIR, icon.src);
     const iconFileName = getPWAIconFileName(icon);
     const iconDest = distPath("assets", iconFileName);
     await copyFile(path.resolve(iconSrc), iconDest);
