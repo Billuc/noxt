@@ -53,7 +53,17 @@ const context = await BuildPipeline.newPipeline()
     pages: [...preactPages, ...markdownPages],
   }))
   .with(generateStaticPages)
-  .with(generateServiceWorker)
+  .with(
+    generateServiceWorker({
+      name: "Noxt Demo",
+      shortName: "Noxt",
+      description: "Demo hub for the Noxt framework",
+      icons: [{ src: "logo.svg", sizes: "any", type: "image/svg+xml" }],
+      themeColor: "#3b82f6",
+      backgroundColor: "#ffffff",
+      display: "standalone" as const,
+    }),
+  )
   .with(generateRouteMap)
   .build();
 

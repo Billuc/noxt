@@ -118,6 +118,53 @@ import { prepareIsland } from "noxt";
 const HelloIsland = await prepareIsland(Hello);
 ```
 
+### Progressive Web App (PWA)
+
+Noxt can generate a complete PWA setup during the build: a web app manifest
+(`manifest.webmanifest`), icons copied to the output, and a service worker
+(`sw.js`) that precaches the manifest and icons alongside your pages.
+
+Pass the PWA config directly to `generateServiceWorker` when creating the
+build step. URLs are resolved against `NOXT_BASE` so subpath deployments (e.g.
+GitHub Pages) work correctly.
+
+```ts
+// build.ts
+const base = Bun.env.NOXT_BASE ?? "";
+
+await BuildPipeline.newPipeline()
+  .with(() => ({ base }))
+  // ... other build steps ...
+  .with(generateStaticPages)
+  .with(
+    generateServiceWorker({
+      name: "My App",
+      shortName: "MyApp",
+      description: "My awesome application",
+      icons: [
+        { src: "icon-192.png", sizes: "192x192" },
+        { src: "icon-512.png", sizes: "512x512", purpose: "any maskable" },
+      ],
+      themeColor: "#3b82f6",
+      backgroundColor: "#ffffff",
+      display: "standalone",
+    }),
+  )
+  .build();
+```
+
+Icon `src` paths must be relative to `src/assets`. Icons are copied to
+`dist/assets`, and the generated `manifest.webmanifest` and icons are
+automatically added to the service worker precache. The `startUrl` and `scope`
+values are always resolved relative to the configured base path.
+
+#### Automatic page integration
+
+`generateServiceWorker` adds the manifest, theme-color, and icon links to the
+`<head>` of every generated HTML page, and adds the service-worker registration
+script to its `<body>`. No layout component or runtime registration code is
+required. All injected URLs include the configured base path.
+
 ## Commands
 
 - `npm install` — Install dependencies.

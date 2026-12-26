@@ -35,12 +35,14 @@ export async function generateRouteMap({
   islands,
   assets,
   serviceWorkerFile,
+  webmanifestFile,
   base,
 }: {
   pages?: RouteData[];
   islands?: IslandEntry[];
   assets?: AssetEntry[];
   serviceWorkerFile?: Path;
+  webmanifestFile?: Path;
   base?: string;
 }): Promise<{ routeMapFile: Path }> {
   const manifest: Record<string, string> = {};
@@ -63,6 +65,11 @@ export async function generateRouteMap({
   if (serviceWorkerFile) {
     manifest[toPublicPath(serviceWorkerFile.relativeTo(DIST_DIR), base ?? "")] =
       serviceWorkerFile.relativeToCwd();
+  }
+
+  if (webmanifestFile) {
+    manifest[toPublicPath(webmanifestFile.relativeTo(DIST_DIR), base ?? "")] =
+      webmanifestFile.relativeToCwd();
   }
 
   const routesFile = path.resolve(ROUTES_CACHE_FILE);

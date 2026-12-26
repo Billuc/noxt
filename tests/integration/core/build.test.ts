@@ -150,6 +150,20 @@ describe("core/build", () => {
       expect(manifest["/sw.js"]).toBe("dist\\sw.js".replaceAll("\\", path.sep));
     });
 
+    it("should map the generated web manifest with the base prefix", async () => {
+      const { routeMapFile } = await generateRouteMap({
+        webmanifestFile: Path.fromRelative("dist/manifest.webmanifest"),
+        base: "/docs",
+      });
+      const manifest = JSON.parse(
+        await readFile(routeMapFile.absolute, "utf-8"),
+      );
+
+      expect(manifest["/docs/manifest.webmanifest"]).toBe(
+        "dist\\manifest.webmanifest".replaceAll("\\", path.sep),
+      );
+    });
+
     it("should apply the base prefix to every public path", async () => {
       const pages: RouteData[] = [
         {

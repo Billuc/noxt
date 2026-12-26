@@ -53,6 +53,7 @@ import {
   type PreactPage,
 } from "./src/preact";
 import { generateServiceWorker } from "./src/pwa";
+import type { PWAConfig, PWAIcon } from "./src/pwa";
 import { SSRRoute, discoverSSRRoutes, generateSSRFile } from "./src/ssr";
 import type { SSRFunction, SSRUrlFunction } from "./src/ssr";
 import { generateStaticPages } from "./src/static";
@@ -93,6 +94,8 @@ export type {
   MarkdownPage,
   PageFunction,
   PreactPage,
+  PWAConfig,
+  PWAIcon,
   RouteDefinition,
   RouteHandlers,
   SSRFunction,
