@@ -23,11 +23,10 @@
  *     chaining `with` merges returned objects, `do` runs side-effects without
  *     merging, `build()` executes the accumulated function.
  *   - `generateRouteMap({ pages, islands, assets, base })` (src/core/build.ts)
- *     builds `manifest: Record<string,string>` where keys are `toPublicPath(url, base)`
- *     for pages (`route.url` via `getRouteName`) → `file.relativeToCwd()`, assets
- *     (`asset.url` via `toPublicPath(file.relativeTo("src"))`) → `relativeToCwd()`,
- *     and islands (`file.relativeTo(CACHE_DIR)`) → `relativeToCwd()`, then
- *     `writeFile(ROUTES_CACHE_FILE, JSON.stringify(manifest))` (`.cache/routes.json`).
+ *     builds development and production manifests with `toPublicPath(url, base)`
+ *     keys. Development values are project-relative source or cache paths in
+ *     `.cache/routes.json`; production values are client-relative paths in
+ *     `dist/server/routes.json`.
  *   - `generateRouteUtils({ pageFiles, base })` (src/core/build.ts) maps
  *     `pageFiles` → `routeNames = getRouteName(file.relativeTo(PAGES_DIR))`,
  *     generates `generateLinkUtilsCode(routeNames)` (src/core/code_generation.ts:
@@ -41,6 +40,6 @@
  *     executes lazily and supports async steps.
  *   - `generateRouteUtils` writes `.cache/utils.ts` with `RouteId` union and returns
  *     a validating `page()` that throws on unknown ids and respects `base`.
- *   - `generateRouteMap` writes `.cache/routes.json` with keys via `toPublicPath`
- *     and values via `relativeToCwd`, covering pages/assets/islands and base.
+ *   - `generateRouteMap` writes both route manifests with keys via `toPublicPath`,
+ *     covering pages/assets/islands, client files, and base prefixes.
  */

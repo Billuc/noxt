@@ -80,6 +80,9 @@ export const API_DIR = path.join("src", "api");
 export const SSR_DIR = path.join("src", "ssr");
 
 export const DIST_DIR = "dist";
+export const DIST_CLIENT_DIR = path.join(DIST_DIR, "client");
+export const DIST_SERVER_DIR = path.join(DIST_DIR, "server");
+export const ROUTES_SERVER_FILE = path.join(DIST_SERVER_DIR, "routes.json");
 
 class FileInspectionError extends Error {}
 
@@ -90,9 +93,14 @@ export function cachePath(...segments: string[]): string {
   return path.join(CACHE_DIR, ...segments);
 }
 
-/** Builds a path inside dist. */
+/** Builds a path inside dist/client. */
 export function distPath(...segments: string[]): string {
-  return path.join(DIST_DIR, ...segments);
+  return path.join(DIST_CLIENT_DIR, ...segments);
+}
+
+/** Builds a path inside dist/server. */
+export function serverDistPath(...segments: string[]): string {
+  return path.join(DIST_SERVER_DIR, ...segments);
 }
 
 /** Returns all files matching a glob pattern under a root directory. */

@@ -27,7 +27,8 @@ Full documentation is available in the [docs/](docs/) directory:
 
 ### Prerequisites
 
-- [Bun](https://bun.sh) installed on your system
+- [Bun](https://bun.sh) installed on your system for development and build scripts
+- [Node.js](https://nodejs.org) installed on your system for the production server
 
 ### Installation
 
@@ -154,7 +155,7 @@ await BuildPipeline.newPipeline()
 ```
 
 Icon `src` paths must be relative to `src/assets`. Icons are copied to
-`dist/assets`, and the generated `manifest.webmanifest` and icons are
+`dist/client/assets`, and the generated `manifest.webmanifest` and icons are
 automatically added to the service worker precache. The `startUrl` and `scope`
 values are always resolved relative to the configured base path.
 
@@ -165,12 +166,45 @@ values are always resolved relative to the configured base path.
 script to its `<body>`. No layout component or runtime registration code is
 required. All injected URLs include the configured base path.
 
+## Production output
+
+Call `bundleProductionServer` from your build script after generating the API
+and SSR modules and the route manifest:
+
+```ts
+import { bundleProductionServer } from "noxt";
+
+await bundleProductionServer({ serveScript: "serve.ts" });
+```
+
+The serve script must statically import the generated handlers and pass them
+with your existing `createServer` callback so esbuild includes them in the
+bundle:
+
+```ts
+import { NoxtProdServer } from "noxt";
+import { handlers as apiHandlers } from "./.cache/api.ts";
+import { handlers as ssrHandlers } from "./.cache/ssr.ts";
+
+const server = new NoxtProdServer(createServer, {
+  ...apiHandlers,
+  ...ssrHandlers,
+});
+await server.start();
+```
+
+Bundling the serve script itself preserves any custom server behavior. The
+build writes public files to `dist/client` and the server bundle plus
+`routes.json` to `dist/server`. Deploy `dist/client` alone to a static host, or
+run `node dist/server/index.js` from any working directory to serve static,
+API, and SSR routes.
+
 ## Commands
 
 - `npm install` — Install dependencies.
 - `bun run index.ts` — Start the development server.
-- `bun build --target=bun --outdir=dist index.ts` — Bundle the project for production.
-- `cd dist && bun run index.js` — Preview the bundled project.
+- `bun run build.ts` — Run your project build, including `bundleProductionServer`.
+- `node dist/server/index.js` — Run the production server from any directory.
 - `npm test` — Run tests.
 - `rm -rf .cache dist` — Clean build artifacts.
 

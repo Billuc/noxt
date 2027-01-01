@@ -14,6 +14,7 @@
  *  limitations under the License.
  **/
 import { generateRouteMap, generateRouteUtils } from "./src/core/build";
+import { bundleProductionServer } from "./src/core/production_build";
 import {
   BuildPipeline,
   type PageFunction,
@@ -74,6 +75,7 @@ export {
   prerenderPreactPages,
   generateRouteMap,
   generateRouteUtils,
+  bundleProductionServer,
   generateServiceWorker,
   SSRRoute,
   discoverSSRRoutes,

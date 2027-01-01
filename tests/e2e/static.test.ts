@@ -19,10 +19,10 @@
  *
  * Feature (src/static/*):
  *   `generateStaticPages({ pages, islands, assets, base })` (src/static/build.ts)
- *   copies build artifacts to `dist/` and builds a `manifest: Record<publicPath, filePath>`.
- *   For each `RouteData { url, file: Path }` in `pages` it computes `outputPath =
- *   DIST_DIR + (url === "/" ? "" : url) + "/index.html"` with `/` → `path.sep`,
- *   `copyFile(file.absolute, outputPath)`, and `manifest[toPublicPath(url, base)] = outputPath`.
+ *   copies build artifacts to `dist/client/` and builds a
+ *   `manifest: Record<publicPath, filePath>`. For each page it computes
+ *   `outputPath = distPath(routeToHtmlPath(url))`, copies the file, and assigns
+ *   the output path to `manifest[toPublicPath(url, base)]`.
  *   For each `IslandEntry` it iterates `entry.files`, computes `islandRelPath =
  *   file.relativeTo(ISLANDS_CACHE_DIR)` (`.cache/_islands`), `outputPath =
  *   distPath("_islands", islandRelPath)`, copies, and `manifest[toPublicPath(outputPath, base)] = outputPath`.
@@ -31,14 +31,14 @@
  *   `manifest[toPublicPath(asset.url, base)] = outputPath`. Returns `{ manifest }`.
  *
  * What should be tested:
- *   - Pages are emitted as `dist/index.html` for `/` and `dist/<route>/index.html`
- *     for others, with `toPublicPath` respecting `base`.
- *   - Island files from `.cache/_islands` are copied to `dist/_islands` preserving
- *     names and manifest keys are `toPublicPath(distPath, base)`.
- *   - Assets from `src/assets` are copied to `dist/assets` preserving subdirectories
- *     and manifest keys are `toPublicPath(asset.url, base)`.
- *   - Manifest values are file paths on disk (`dist/...`) and keys are public URLs
- *     with leading `/` and optional base prefix.
+ *   - Pages are emitted as `dist/client/index.html` for `/` and
+ *     `dist/client/<route>/index.html` for others, respecting `base`.
+ *   - Island files from `.cache/_islands` are copied to
+ *     `dist/client/_islands` preserving names and manifest keys.
+ *   - Assets from `src/assets` are copied to `dist/client/assets` preserving
+ *     subdirectories and manifest keys are `toPublicPath(asset.url, base)`.
+ *   - Manifest values are file paths on disk (`dist/client/...`) and keys are
+ *     public URLs with leading `/` and optional base prefix.
  *   - `copyFile` creates parent directories; existing `dist` content is not corrupted
  *     on re-run; manifest contains exactly the union of pages/islands/assets.
  */

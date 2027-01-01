@@ -2,6 +2,7 @@
   "name": "noxt",
   "module": "index.ts",
   "type": "module",
+  "sideEffects": false,
   "license": "Apache-2.0",
   "author": "Luc BILLAUD",
   "repository": {

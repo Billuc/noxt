@@ -17,12 +17,11 @@ import * as path from "node:path";
 import {
   ISLANDS_CACHE_DIR,
   ASSETS_DIR,
-  DIST_DIR,
   distPath,
   copyFile,
   Path,
 } from "../core/fs";
-import { toPublicPath } from "../core/utils";
+import { routeToHtmlPath, toPublicPath } from "../core/utils";
 import type { IslandEntry } from "../islands";
 import type { AssetEntry } from "../assets";
 
@@ -46,9 +45,7 @@ export async function generateStaticPages({
   const manifest: Record<string, string> = {};
 
   for (const route of pages) {
-    const routeName = route.url === "/" ? "" : route.url;
-    let outputPath = DIST_DIR + routeName + "/index.html";
-    outputPath = outputPath.replaceAll("/", path.sep);
+    const outputPath = distPath(routeToHtmlPath(route.url));
     await copyFile(route.file.absolute, outputPath);
     manifest[toPublicPath(route.url, base ?? "")] = outputPath;
   }

@@ -2,11 +2,11 @@
  * Noxt demo hub — build step.
  *
  * Run from this directory (`examples/demo`):
- *   bun run build.ts                       # production prerender to .cache/ + dist/
+ *   bun run build.ts                       # production build to .cache/ + dist/
  *   NOXT_MODE=dev bun run build.ts         # dev islands (sourcemaps, no minify)
  *   NOXT_BASE=/demo bun run build.ts       # base-path prefixing
  *
- * Then serve with `bun run serve.ts`.
+ * Then serve the production bundle with `node dist/server/index.js`.
  */
 import {
   BuildPipeline,
@@ -24,15 +24,22 @@ import {
   prerenderPreactPages,
   generateRouteMap,
   generateRouteUtils,
+  bundleProductionServer,
   generateServiceWorker,
   generateStaticPages,
 } from "noxt";
 
 const base = Bun.env.NOXT_BASE ?? "";
 
+async function bundleForProduction({ serveScript }: { serveScript: string }) {
+  if (Bun.env.NOXT_MODE !== "dev") {
+    await bundleProductionServer({ serveScript });
+  }
+}
+
 // Islands first: pages embed them via <Island>, so they must be prerendered first.
 const context = await BuildPipeline.newPipeline()
-  .with(() => ({ base }))
+  .with(() => ({ base, serveScript: "serve.ts" }))
   .with(discoverIslands)
   .with(prerenderIslands)
   .with(discoverAssets)
@@ -65,6 +72,7 @@ const context = await BuildPipeline.newPipeline()
     }),
   )
   .with(generateRouteMap)
+  .do(bundleForProduction)
   .build();
 
 console.log(
