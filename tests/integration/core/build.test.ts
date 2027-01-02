@@ -69,12 +69,12 @@ describe("core/build", () => {
 
   describe("generateRouteMap", () => {
     it("should write empty development and production manifests", async () => {
-      const { routeMapFile, productionRouteMapFile } =
+      const { devRouteMapFile, productionRouteMapFile } =
         await generateRouteMap({});
 
-      expect(existsSync(routeMapFile.absolute)).toBe(true);
-      expect(routeMapFile.absolute).toMatch(/\.cache[\\/]routes\.json$/);
-      expect(await readFile(routeMapFile.absolute, "utf-8")).toBe("{}");
+      expect(existsSync(devRouteMapFile.absolute)).toBe(true);
+      expect(devRouteMapFile.absolute).toMatch(/\.cache[\\/]routes\.json$/);
+      expect(await readFile(devRouteMapFile.absolute, "utf-8")).toBe("{}");
       expect(productionRouteMapFile.absolute).toMatch(
         /dist[\\/]server[\\/]routes\.json$/,
       );
@@ -93,10 +93,10 @@ describe("core/build", () => {
         },
       ];
 
-      const { routeMapFile, productionRouteMapFile } =
+      const { devRouteMapFile, productionRouteMapFile } =
         await generateRouteMap({ pages });
       const manifest = JSON.parse(
-        await readFile(routeMapFile.absolute, "utf-8"),
+        await readFile(devRouteMapFile.absolute, "utf-8"),
       );
 
       expect(manifest["/"]).toBe(
@@ -123,10 +123,10 @@ describe("core/build", () => {
         },
       ];
 
-      const { routeMapFile, productionRouteMapFile } =
+      const { devRouteMapFile, productionRouteMapFile } =
         await generateRouteMap({ assets });
       const manifest = JSON.parse(
-        await readFile(routeMapFile.absolute, "utf-8"),
+        await readFile(devRouteMapFile.absolute, "utf-8"),
       );
 
       expect(manifest["/assets/logo.png"]).toBe(
@@ -150,10 +150,10 @@ describe("core/build", () => {
         },
       ];
 
-      const { routeMapFile, productionRouteMapFile } =
+      const { devRouteMapFile, productionRouteMapFile } =
         await generateRouteMap({ islands });
       const manifest = JSON.parse(
-        await readFile(routeMapFile.absolute, "utf-8"),
+        await readFile(devRouteMapFile.absolute, "utf-8"),
       );
 
       expect(manifest["/_islands/MyIsland.hash-1.js"]).toBe(
@@ -170,10 +170,10 @@ describe("core/build", () => {
     it("should map service worker file relative to the client directory", async () => {
       const serviceWorkerFile = Path.fromRelative("dist/client/sw.js");
 
-      const { routeMapFile, productionRouteMapFile } =
+      const { devRouteMapFile, productionRouteMapFile } =
         await generateRouteMap({ serviceWorkerFile });
       const manifest = JSON.parse(
-        await readFile(routeMapFile.absolute, "utf-8"),
+        await readFile(devRouteMapFile.absolute, "utf-8"),
       );
 
       expect(manifest["/sw.js"]).toBe(
@@ -185,7 +185,7 @@ describe("core/build", () => {
     });
 
     it("should map the generated web manifest with the base prefix", async () => {
-      const { routeMapFile, productionRouteMapFile } =
+      const { devRouteMapFile, productionRouteMapFile } =
         await generateRouteMap({
           webmanifestFile: Path.fromRelative(
             "dist/client/manifest.webmanifest",
@@ -193,7 +193,7 @@ describe("core/build", () => {
           base: "/docs",
         });
       const manifest = JSON.parse(
-        await readFile(routeMapFile.absolute, "utf-8"),
+        await readFile(devRouteMapFile.absolute, "utf-8"),
       );
 
       expect(manifest["/docs/manifest.webmanifest"]).toBe(
@@ -221,14 +221,14 @@ describe("core/build", () => {
         },
       ];
 
-      const { routeMapFile, productionRouteMapFile } =
+      const { devRouteMapFile, productionRouteMapFile } =
         await generateRouteMap({
           pages,
           islands,
           base: "/docs",
         });
       const manifest = JSON.parse(
-        await readFile(routeMapFile.absolute, "utf-8"),
+        await readFile(devRouteMapFile.absolute, "utf-8"),
       );
       const productionManifest = await readManifest(productionRouteMapFile);
 
@@ -264,7 +264,7 @@ describe("core/build", () => {
       ];
       const serviceWorkerFile = Path.fromRelative("dist/client/sw.js");
 
-      const { routeMapFile, productionRouteMapFile } =
+      const { devRouteMapFile, productionRouteMapFile } =
         await generateRouteMap({
           pages,
           assets,
@@ -272,7 +272,7 @@ describe("core/build", () => {
           serviceWorkerFile,
         });
       const manifest = JSON.parse(
-        await readFile(routeMapFile.absolute, "utf-8"),
+        await readFile(devRouteMapFile.absolute, "utf-8"),
       );
       const productionManifest = await readManifest(productionRouteMapFile);
 

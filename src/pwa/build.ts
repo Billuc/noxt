@@ -14,7 +14,7 @@
  *  limitations under the License.
  **/
 import * as path from "node:path";
-import { writeFile, readFile, distPath, Path } from "../core/fs";
+import { writeFile, readFile, clientDistPath, Path } from "../core/fs";
 import { toPublicPath } from "../core/utils";
 import {
   generateServiceWorkerCode,
@@ -42,7 +42,9 @@ export function generateServiceWorker(pwa: PWAConfig) {
       toPublicPath("manifest.webmanifest", base ?? ""),
       ...pwa.icons.map((icon) => getPWAIconPublicPath(icon, base)),
     ];
-    const webmanifestFile = Path.fromRelative(distPath("manifest.webmanifest"));
+    const webmanifestFile = Path.fromRelative(
+      clientDistPath("manifest.webmanifest"),
+    );
     await writeFile(
       webmanifestFile.absolute,
       generateWebManifestCode(pwa, base),
@@ -61,7 +63,7 @@ export function generateServiceWorker(pwa: PWAConfig) {
     }
 
     const code = generateServiceWorkerCode(manifest, version, extraPrecacheUrls);
-    const swPath = Path.fromRelative(distPath("sw.js"));
+    const swPath = Path.fromRelative(clientDistPath("sw.js"));
     await writeFile(swPath.absolute, code);
     console.log(`Generated service worker at ${swPath.absolute}`);
 

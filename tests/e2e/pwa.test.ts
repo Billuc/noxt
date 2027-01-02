@@ -21,7 +21,7 @@
  *   `generateServiceWorker(pwa)({ manifest, base })` (src/pwa/build.ts) writes
  *   `dist/client/manifest.webmanifest`, injects manifest metadata and
  *   registration into generated HTML pages, and writes `dist/client/sw.js` via
- *   `writeFile(distPath("sw.js"))`. The service worker code filters `sw.js`
+ *   `writeFile(clientDistPath("sw.js"))`. The service worker code filters `sw.js`
  *   from `PRECACHE_URLS`, deduplicates URLs, and emits install/activate/fetch
  *   handlers with cache-first network fallback. The `manifest` is the
  *   `Record<string, string>` produced by `generateStaticPages` (src/static/build.ts)

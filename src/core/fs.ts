@@ -94,7 +94,7 @@ export function cachePath(...segments: string[]): string {
 }
 
 /** Builds a path inside dist/client. */
-export function distPath(...segments: string[]): string {
+export function clientDistPath(...segments: string[]): string {
   return path.join(DIST_CLIENT_DIR, ...segments);
 }
 

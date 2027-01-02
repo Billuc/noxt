@@ -5,7 +5,7 @@
   "scripts": {
     "build": "bun run build.ts",
     "serve": "node dist/server/index.js",
-    "dev": "NOXT_MODE=dev bun run build.ts && NOXT_MODE=dev bun run serve.ts",
+    "dev": "bun run dev.ts",
     "start": "node dist/server/index.js",
     "postinstall": "bun scripts/link-noxt.ts"
   },

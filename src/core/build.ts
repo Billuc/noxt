@@ -39,7 +39,7 @@ interface RouteManifests {
 }
 
 interface RouteMapFiles {
-  routeMapFile: Path;
+  devRouteMapFile: Path;
   productionRouteMapFile: Path;
 }
 
@@ -92,7 +92,7 @@ async function writeRouteManifests(
   console.log(`Generated production route map at ${ROUTES_SERVER_FILE}`);
 
   return {
-    routeMapFile: Path.fromAbsolute(routesFile),
+    devRouteMapFile: Path.fromAbsolute(routesFile),
     productionRouteMapFile: Path.fromAbsolute(productionRoutesFile),
   };
 }

@@ -66,9 +66,9 @@ export const GET = query().route(() => "ssr ok");
 async function writeServeScript() {
   await writeFixtureFile(
     "serve.ts",
-    `import http from "node:http";
-import { writeFileSync } from "node:fs";
+    `import { writeFileSync } from "node:fs";
 import { NoxtProdServer } from "noxt";
+import { createNodeServer } from "noxt/node";
 import { handlers as apiHandlers } from "./.cache/api.ts";
 import { handlers as ssrHandlers } from "./.cache/ssr.ts";
 
@@ -81,26 +81,13 @@ const server = new NoxtProdServer(async ({ routes }) => {
       }),
     },
   };
-  const httpServer = http.createServer(async (request, response) => {
-    const url = new URL(request.url ?? "/", "http://localhost");
-    const handler = customRoutes[url.pathname]?.GET;
-    if (!handler) {
-      response.writeHead(404);
-      response.end("not found");
-      return;
-    }
-    const result = await handler(new Request(url));
-    response.writeHead(result.status, Object.fromEntries(result.headers));
-    response.end(Buffer.from(await result.arrayBuffer()));
-  });
-  await new Promise((resolve) => httpServer.listen(0, "127.0.0.1", resolve));
-  const address = httpServer.address();
-  if (!address || typeof address === "string") {
+  const nodeServer = await createNodeServer({ routes: customRoutes, port: 0 });
+  const port = nodeServer.port;
+  if (port === null) {
     throw new Error("The test server did not expose a port");
   }
-  writeFileSync(process.env.NOXT_TEST_PORT_FILE, String(address.port));
-  const implementation = { reload: async () => implementation };
-  return implementation;
+  writeFileSync(process.env.NOXT_TEST_PORT_FILE, String(port));
+  return nodeServer;
 }, { ...apiHandlers, ...ssrHandlers });
 
 await server.start();

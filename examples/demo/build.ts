@@ -31,15 +31,17 @@ import {
 
 const base = Bun.env.NOXT_BASE ?? "";
 
-async function bundleForProduction({ serveScript }: { serveScript: string }) {
-  if (Bun.env.NOXT_MODE !== "dev") {
-    await bundleProductionServer({ serveScript });
-  }
+function bundleForProduction(serveScript: string) {
+  return async () => {
+    if (Bun.env.NOXT_MODE !== "dev") {
+      await bundleProductionServer({ serveScript });
+    }
+  };
 }
 
 // Islands first: pages embed them via <Island>, so they must be prerendered first.
 const context = await BuildPipeline.newPipeline()
-  .with(() => ({ base, serveScript: "serve.ts" }))
+  .with(() => ({ base }))
   .with(discoverIslands)
   .with(prerenderIslands)
   .with(discoverAssets)
@@ -72,7 +74,7 @@ const context = await BuildPipeline.newPipeline()
     }),
   )
   .with(generateRouteMap)
-  .do(bundleForProduction)
+  .do(bundleForProduction("serve.ts"))
   .build();
 
 console.log(

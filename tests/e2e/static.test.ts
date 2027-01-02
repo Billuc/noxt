@@ -21,13 +21,13 @@
  *   `generateStaticPages({ pages, islands, assets, base })` (src/static/build.ts)
  *   copies build artifacts to `dist/client/` and builds a
  *   `manifest: Record<publicPath, filePath>`. For each page it computes
- *   `outputPath = distPath(routeToHtmlPath(url))`, copies the file, and assigns
+ *   `outputPath = clientDistPath(routeToHtmlPath(url))`, copies the file, and assigns
  *   the output path to `manifest[toPublicPath(url, base)]`.
  *   For each `IslandEntry` it iterates `entry.files`, computes `islandRelPath =
  *   file.relativeTo(ISLANDS_CACHE_DIR)` (`.cache/_islands`), `outputPath =
- *   distPath("_islands", islandRelPath)`, copies, and `manifest[toPublicPath(outputPath, base)] = outputPath`.
+ *   clientDistPath("_islands", islandRelPath)`, copies, and `manifest[toPublicPath(outputPath, base)] = outputPath`.
  *   For each `AssetEntry` it computes `assetRelPath = file.relativeTo(ASSETS_DIR)` (`src/assets`),
- *   `outputPath = distPath("assets", assetRelPath)`, copies, and
+ *   `outputPath = clientDistPath("assets", assetRelPath)`, copies, and
  *   `manifest[toPublicPath(asset.url, base)] = outputPath`. Returns `{ manifest }`.
  *
  * What should be tested:

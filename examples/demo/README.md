@@ -25,6 +25,12 @@ behavior. `dist/client/` contains only public static files and can be deployed
 to a static host. `dist/server/` contains `index.js` and `routes.json`; start it
 with `node dist/server/index.js` from any working directory.
 
+Development uses `dev.ts`, which sets `NOXT_MODE` and starts `NoxtDevServer`.
+Both entries share `server.ts`, while only the production entry imports the
+generated cache handlers. Node serving utilities come from `noxt/node`, which
+exports `createNodeServer`, `NodeServer`, `toFetchRequest`, and
+`toOutgoingMessage`.
+
 Frontend utilities are available directly from `noxt/runtime`:
 
 ```ts

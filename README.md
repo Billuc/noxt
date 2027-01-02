@@ -177,9 +177,20 @@ import { bundleProductionServer } from "noxt";
 await bundleProductionServer({ serveScript: "serve.ts" });
 ```
 
-The serve script must statically import the generated handlers and pass them
-with your existing `createServer` callback so esbuild includes them in the
-bundle:
+Node adapters are available from `noxt/node`, keeping Node builtins out of the
+browser-shared `noxt/runtime` entry point:
+
+```ts
+import { createNodeServer } from "noxt/node";
+
+const createServer = async ({ routes }) =>
+  createNodeServer({ routes, port: 3000 });
+```
+
+The entry point also exports `NodeServer`, `toFetchRequest`, and
+`toOutgoingMessage` for custom adapters. The serve script must statically
+import the generated handlers and pass them with your `createServer` callback
+so esbuild includes them in the bundle:
 
 ```ts
 import { NoxtProdServer } from "noxt";
