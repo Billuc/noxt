@@ -15,20 +15,87 @@
  **/
 import * as path from "node:path";
 import {
+  ASSETS_DIR,
   CACHE_DIR,
+  DIST_CLIENT_DIR,
+  ISLANDS_CACHE_DIR,
   writeFile,
   ROUTES_CACHE_FILE,
+  ROUTES_SERVER_FILE,
   PAGES_CACHE_FILE,
   PAGES_DIR,
-  DIST_DIR,
 } from "./fs";
 import { generateLinkUtilsCode } from "./code_generation";
-import { getRouteName, toPublicPath } from "./utils";
+import { getRouteName, routeToHtmlPath, toPublicPath } from "./utils";
 import { buildUrlWithQuery } from "./url";
 import { Path } from "./fs";
 import type { IslandEntry } from "../islands";
 import type { PageFunction, QueryParams, RouteData } from "./types";
 import type { AssetEntry } from "../assets";
+
+interface RouteManifests {
+  development: Record<string, string>;
+  production: Record<string, string>;
+}
+
+interface RouteMapFiles {
+  devRouteMapFile: Path;
+  productionRouteMapFile: Path;
+}
+
+interface RouteMapOptions {
+  pages?: RouteData[];
+  islands?: IslandEntry[];
+  assets?: AssetEntry[];
+  serviceWorkerFile?: Path;
+  webmanifestFile?: Path;
+  base?: string;
+}
+
+function addRouteManifestEntry(
+  manifests: RouteManifests,
+  routePath: string,
+  base: string | undefined,
+  developmentFile: string,
+  productionFile: string,
+) {
+  const publicPath = toPublicPath(routePath, base ?? "");
+  manifests.development[publicPath] = developmentFile;
+  manifests.production[publicPath] = productionFile;
+}
+
+function addClientFileManifestEntry(
+  manifests: RouteManifests,
+  file: Path,
+  base: string | undefined,
+) {
+  const clientPath = file.relativeTo(DIST_CLIENT_DIR);
+  addRouteManifestEntry(
+    manifests,
+    clientPath,
+    base,
+    file.relativeToCwd(),
+    clientPath,
+  );
+}
+
+async function writeRouteManifests(
+  manifests: RouteManifests,
+): Promise<RouteMapFiles> {
+  const routesFile = path.resolve(ROUTES_CACHE_FILE);
+  const productionRoutesFile = path.resolve(ROUTES_SERVER_FILE);
+  await Promise.all([
+    writeFile(routesFile, JSON.stringify(manifests.development)),
+    writeFile(productionRoutesFile, JSON.stringify(manifests.production)),
+  ]);
+  console.log("Generated route map at .cache/routes.json");
+  console.log(`Generated production route map at ${ROUTES_SERVER_FILE}`);
+
+  return {
+    devRouteMapFile: Path.fromAbsolute(routesFile),
+    productionRouteMapFile: Path.fromAbsolute(productionRoutesFile),
+  };
+}
 
 export async function generateRouteMap({
   pages,
@@ -37,47 +104,50 @@ export async function generateRouteMap({
   serviceWorkerFile,
   webmanifestFile,
   base,
-}: {
-  pages?: RouteData[];
-  islands?: IslandEntry[];
-  assets?: AssetEntry[];
-  serviceWorkerFile?: Path;
-  webmanifestFile?: Path;
-  base?: string;
-}): Promise<{ routeMapFile: Path }> {
-  const manifest: Record<string, string> = {};
+}: RouteMapOptions): Promise<RouteMapFiles> {
+  const manifests: RouteManifests = { development: {}, production: {} };
 
   for (const route of pages ?? []) {
-    manifest[toPublicPath(route.url, base ?? "")] = route.file.relativeToCwd();
+    addRouteManifestEntry(
+      manifests,
+      route.url,
+      base,
+      route.file.relativeToCwd(),
+      routeToHtmlPath(route.url),
+    );
   }
 
   for (const asset of assets ?? []) {
-    manifest[toPublicPath(asset.url, base ?? "")] = asset.file.relativeToCwd();
+    addRouteManifestEntry(
+      manifests,
+      asset.url,
+      base,
+      asset.file.relativeToCwd(),
+      path.join("assets", asset.file.relativeTo(ASSETS_DIR)),
+    );
   }
 
   for (const island of islands ?? []) {
     for (const file of island.files) {
-      manifest[toPublicPath(file.relativeTo(CACHE_DIR), base ?? "")] =
-        file.relativeToCwd();
+      addRouteManifestEntry(
+        manifests,
+        file.relativeTo(CACHE_DIR),
+        base,
+        file.relativeToCwd(),
+        path.join("_islands", file.relativeTo(ISLANDS_CACHE_DIR)),
+      );
     }
   }
 
   if (serviceWorkerFile) {
-    manifest[toPublicPath(serviceWorkerFile.relativeTo(DIST_DIR), base ?? "")] =
-      serviceWorkerFile.relativeToCwd();
+    addClientFileManifestEntry(manifests, serviceWorkerFile, base);
   }
 
   if (webmanifestFile) {
-    manifest[toPublicPath(webmanifestFile.relativeTo(DIST_DIR), base ?? "")] =
-      webmanifestFile.relativeToCwd();
+    addClientFileManifestEntry(manifests, webmanifestFile, base);
   }
 
-  const routesFile = path.resolve(ROUTES_CACHE_FILE);
-  await writeFile(routesFile, JSON.stringify(manifest));
-  console.log("Generated route map at .cache/routes.json");
-
-  const routeMapFile = Path.fromAbsolute(routesFile);
-  return { routeMapFile };
+  return writeRouteManifests(manifests);
 }
 
 export async function generateRouteUtils({

@@ -17,12 +17,11 @@ import * as path from "node:path";
 import {
   ISLANDS_CACHE_DIR,
   ASSETS_DIR,
-  DIST_DIR,
-  distPath,
+  clientDistPath,
   copyFile,
   Path,
 } from "../core/fs";
-import { toPublicPath } from "../core/utils";
+import { routeToHtmlPath, toPublicPath } from "../core/utils";
 import type { IslandEntry } from "../islands";
 import type { AssetEntry } from "../assets";
 
@@ -46,9 +45,7 @@ export async function generateStaticPages({
   const manifest: Record<string, string> = {};
 
   for (const route of pages) {
-    const routeName = route.url === "/" ? "" : route.url;
-    let outputPath = DIST_DIR + routeName + "/index.html";
-    outputPath = outputPath.replaceAll("/", path.sep);
+    const outputPath = clientDistPath(routeToHtmlPath(route.url));
     await copyFile(route.file.absolute, outputPath);
     manifest[toPublicPath(route.url, base ?? "")] = outputPath;
   }
@@ -56,7 +53,7 @@ export async function generateStaticPages({
   for (const entry of islands) {
     for (const file of entry.files) {
       const islandRelPath = file.relativeTo(ISLANDS_CACHE_DIR);
-      let outputPath = distPath("_islands", islandRelPath);
+      let outputPath = clientDistPath("_islands", islandRelPath);
       await copyFile(file.absolute, outputPath);
       manifest[
         toPublicPath(path.join("_islands", islandRelPath), base ?? "")
@@ -66,7 +63,7 @@ export async function generateStaticPages({
 
   for (const asset of assets) {
     const assetRelPath = asset.file.relativeTo(ASSETS_DIR);
-    let outputPath = distPath("assets", assetRelPath);
+    let outputPath = clientDistPath("assets", assetRelPath);
     await copyFile(asset.file.absolute, outputPath);
     manifest[toPublicPath(asset.url, base ?? "")] = outputPath;
   }

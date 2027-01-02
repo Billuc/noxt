@@ -53,7 +53,7 @@ describe("generateStaticPages", () => {
     await rm(TEST_DIR, { recursive: true, force: true });
   });
 
-  it("copies pages, islands, and assets into dist and creates a manifest", async () => {
+  it("copies pages, islands, and assets into dist/client and creates a manifest", async () => {
     const island = {
       hash: "counter",
       component: () => null,
@@ -91,40 +91,53 @@ describe("generateStaticPages", () => {
     });
 
     expect(
-      (await readFile(path.join(TEST_DIR, "dist", "index.html"))).toString(),
+      (
+        await readFile(
+          path.join(TEST_DIR, "dist", "client", "index.html"),
+        )
+      ).toString(),
     ).toBe("<h1>Home</h1>");
     expect(
       (
         await readFile(
-          path.join(TEST_DIR, "dist", "about", "index.html"),
+          path.join(TEST_DIR, "dist", "client", "about", "index.html"),
         )
       ).toString(),
     ).toBe("<h1>About</h1>");
     expect(
       (
         await readFile(
-          path.join(TEST_DIR, "dist", "_islands", "Counter.js"),
+          path.join(TEST_DIR, "dist", "client", "_islands", "Counter.js"),
         )
       ).toString(),
     ).toBe("counter");
     expect(
       (
         await readFile(
-          path.join(TEST_DIR, "dist", "assets", "images", "logo.svg"),
+          path.join(
+            TEST_DIR,
+            "dist",
+            "client",
+            "assets",
+            "images",
+            "logo.svg",
+          ),
         )
       ).toString(),
     ).toBe("<svg></svg>");
 
     expect(manifest).toEqual({
-      "/docs/": path.join("dist", "index.html"),
-      "/docs/about": path.join("dist", "about", "index.html"),
+      "/docs/": path.join("dist", "client", "index.html"),
+      "/docs/about": path.join("dist", "client", "about", "index.html"),
       "/docs/_islands/Counter.js": path.join(
         "dist",
+        "client",
         "_islands",
         "Counter.js",
       ),
       "/docs/assets/images/logo.svg": path.join(
         "dist",
+        "client",
         "assets",
         "images",
         "logo.svg",

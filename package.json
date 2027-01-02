@@ -2,6 +2,7 @@
   "name": "noxt",
   "module": "index.ts",
   "type": "module",
+  "sideEffects": false,
   "license": "Apache-2.0",
   "author": "Luc BILLAUD",
   "repository": {
@@ -25,7 +26,8 @@
     },
     "./runtime": "./src/runtime/index.ts",
     "./api": "./src/api/index.ts",
-    "./ssr": "./src/ssr/index.ts"
+    "./ssr": "./src/ssr/index.ts",
+    "./node": "./src/node/index.ts"
   },
   "devDependencies": {
     "@testing-library/preact": "^3.2.4",

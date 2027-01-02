@@ -6,8 +6,9 @@ import type {
   ServerImplementation,
 } from "./types";
 import { stat, watch } from "node:fs/promises";
+import path from "node:path";
 
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawn } from "node:child_process";
 import { debounce } from "./utils";
 import type { FileChangeInfo } from "node:fs/promises";
@@ -113,10 +114,9 @@ export class HmrManager {
   }
 }
 
-/** Imports an optional generated module. Returns null only when the file does not exist. */
-async function tryImport<T extends any = any>(
+/** Imports an optional generated development module, or null when absent. */
+async function tryImportDevModule<T extends any = any>(
   filepath: Path,
-  isDev: boolean,
 ): Promise<T | null> {
   try {
     await stat(filepath.absolute);
@@ -125,10 +125,8 @@ async function tryImport<T extends any = any>(
     throw error;
   }
 
-  let importPath = pathToFileURL(filepath.absolute).href;
-  if (isDev) {
-    importPath += "?t=" + performance.now();
-  }
+  const importPath =
+    pathToFileURL(filepath.absolute).href + "?t=" + performance.now();
   try {
     return (await import(importPath)) as T;
   } catch (error) {
@@ -141,37 +139,65 @@ async function tryImport<T extends any = any>(
   }
 }
 
-async function importRoutes(isDev: boolean): Promise<RouteHandlers<any>> {
-  let handlers: RouteHandlers<any> = {};
-
-  const apis = await tryImport(Path.fromCwd(".cache/api.ts"), isDev);
-  if (apis) {
-    handlers = { ...handlers, ...apis.handlers };
-  }
-
-  const ssr = await tryImport(Path.fromCwd(".cache/ssr.ts"), isDev);
-  if (ssr) {
-    handlers = { ...handlers, ...ssr.handlers };
-  }
-
-  const routesFile = Path.fromCwd(".cache/routes.json").absolute;
+async function readRouteManifest(
+  routesFile: string,
+): Promise<Record<string, string>> {
   const routesStr = await readFile(routesFile);
-  const routesJson = JSON.parse(routesStr) as Record<string, string>;
+  return JSON.parse(routesStr) as Record<string, string>;
+}
 
+function addStaticRoutes(
+  handlers: RouteHandlers<any>,
+  routesJson: Record<string, string>,
+  resolveFile: (file: string) => string,
+): RouteHandlers<any> {
   for (const [url, file] of Object.entries(routesJson)) {
     handlers[url] = {
       GET: async () => {
-        const content = await readFile(file);
+        const resolvedFile = resolveFile(file);
+        const content = await readFile(resolvedFile);
         return new Response(content, {
           headers: {
-            "Content-Type": lookup(file) || "application/octet-stream",
+            "Content-Type": lookup(resolvedFile) || "application/octet-stream",
           },
         });
       },
     };
   }
-
   return handlers;
+}
+
+async function importDevRoutes(): Promise<RouteHandlers<any>> {
+  let handlers: RouteHandlers<any> = {};
+
+  const apis = await tryImportDevModule(Path.fromCwd(".cache/api.ts"));
+  if (apis) {
+    handlers = { ...handlers, ...apis.handlers };
+  }
+
+  const ssr = await tryImportDevModule(Path.fromCwd(".cache/ssr.ts"));
+  if (ssr) {
+    handlers = { ...handlers, ...ssr.handlers };
+  }
+
+  const routesFile = Path.fromCwd(".cache/routes.json").absolute;
+  const routesJson = await readRouteManifest(routesFile);
+  return addStaticRoutes(handlers, routesJson, (file) => path.resolve(file));
+}
+
+async function importProductionRoutes(
+  applicationHandlers: RouteHandlers<any>,
+  serverDir: string,
+): Promise<RouteHandlers<any>> {
+  const routesJson = await readRouteManifest(
+    path.join(serverDir, "routes.json"),
+  );
+  const clientDir = path.resolve(serverDir, "..", "client");
+  return addStaticRoutes(
+    { ...applicationHandlers },
+    routesJson,
+    (file) => path.resolve(clientDir, file),
+  );
 }
 
 export class NoxtDevServer implements NoxtServer {
@@ -196,7 +222,7 @@ export class NoxtDevServer implements NoxtServer {
       );
     }
 
-    const routes = this.hmr.wrapRoutes(await importRoutes(true));
+    const routes = this.hmr.wrapRoutes(await importDevRoutes());
     this.server = await this.server.reload({ routes });
     this.hmr.broadcastReload();
   }
@@ -247,7 +273,7 @@ export class NoxtDevServer implements NoxtServer {
 
   private async startServer() {
     await this.buildProject();
-    const routes = this.hmr.wrapRoutes(await importRoutes(true));
+    const routes = this.hmr.wrapRoutes(await importDevRoutes());
     this.server = await this.createServer({ routes });
 
     const watcher = watch("src", {
@@ -270,10 +296,15 @@ export class NoxtProdServer implements NoxtServer {
     private createServer: (data: {
       routes: RouteHandlers<any>;
     }) => Promise<ServerImplementation>,
+    private applicationHandlers: RouteHandlers<any>,
   ) {}
 
   private async startServer() {
-    const routes = await importRoutes(false);
+    const serverDir = path.dirname(fileURLToPath(import.meta.url));
+    const routes = await importProductionRoutes(
+      this.applicationHandlers,
+      serverDir,
+    );
     await this.createServer({ routes });
   }
 

@@ -4,9 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "bun run build.ts",
-    "serve": "bun run serve.ts",
-    "dev": "bun run --feature=DEVEL serve.ts",
-    "start": "bun run serve.ts",
+    "serve": "node dist/server/index.js",
+    "dev": "bun run dev.ts",
+    "start": "node dist/server/index.js",
     "postinstall": "bun scripts/link-noxt.ts"
   },
   "dependencies": {

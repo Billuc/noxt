@@ -74,19 +74,29 @@ describe("generateServiceWorker", () => {
     })({ manifest, base: "/docs", version: "v1" });
 
     const webManifest = JSON.parse(
-      (await readFile(path.join(TEST_DIR, "dist", "manifest.webmanifest"))).toString(),
+      (
+        await readFile(
+          path.join(TEST_DIR, "dist", "client", "manifest.webmanifest"),
+        )
+      ).toString(),
     );
     expect(webManifest.icons[0].src).toBe("/docs/assets/icon.svg");
     expect(webManifest.icons[0].type).toBe("image/svg+xml");
     expect(
-      (await readFile(path.join(TEST_DIR, "dist", "assets", "icon.svg"))).toString(),
+      (
+        await readFile(
+          path.join(TEST_DIR, "dist", "client", "assets", "icon.svg"),
+        )
+      ).toString(),
     ).toBe("<svg></svg>");
 
     const home = (
-      await readFile(path.join(TEST_DIR, "dist", "index.html"))
+      await readFile(path.join(TEST_DIR, "dist", "client", "index.html"))
     ).toString();
     const about = (
-      await readFile(path.join(TEST_DIR, "dist", "about", "index.html"))
+      await readFile(
+        path.join(TEST_DIR, "dist", "client", "about", "index.html"),
+      )
     ).toString();
     for (const html of [home, about]) {
       expect(html).toContain(
@@ -98,13 +108,13 @@ describe("generateServiceWorker", () => {
     }
 
     const serviceWorker = (
-      await readFile(path.join(TEST_DIR, "dist", "sw.js"))
+      await readFile(path.join(TEST_DIR, "dist", "client", "sw.js"))
     ).toString();
     expect(serviceWorker).toContain('"/docs/manifest.webmanifest"');
     expect(serviceWorker).toContain('"/docs/assets/icon.svg"');
     expect(serviceWorker).toContain('const CACHE_NAME = "noxt-v1";');
     expect(result.webmanifestFile.absolute).toBe(
-      path.join(TEST_DIR, "dist", "manifest.webmanifest"),
+      path.join(TEST_DIR, "dist", "client", "manifest.webmanifest"),
     );
   });
 });

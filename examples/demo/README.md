@@ -8,8 +8,8 @@ From this directory (`examples/demo`):
 
 ```bash
 bun install
-bun run build     # prerender to .cache/ + dist/
-bun run serve     # serve on http://localhost:3000
+bun run build     # build .cache/, dist/client/, and dist/server/
+bun run serve     # run dist/server/index.js on http://localhost:3000
 ```
 
 Or both at once with `bun run dev`. Variants:
@@ -19,6 +19,17 @@ NOXT_MODE=dev bun run build        # dev islands (sourcemaps, no minify)
 NOXT_BASE=/demo bun run build      # base-path prefixing
 PORT=3001 bun run serve            # custom port (reuse the same NOXT_BASE as the build)
 ```
+
+The production build bundles `serve.ts` itself, preserving custom server
+behavior. `dist/client/` contains only public static files and can be deployed
+to a static host. `dist/server/` contains `index.js` and `routes.json`; start it
+with `node dist/server/index.js` from any working directory.
+
+Development uses `dev.ts`, which sets `NOXT_MODE` and starts `NoxtDevServer`.
+Both entries share `server.ts`, while only the production entry imports the
+generated cache handlers. Node serving utilities come from `noxt/node`, which
+exports `createNodeServer`, `NodeServer`, `toFetchRequest`, and
+`toOutgoingMessage`.
 
 Frontend utilities are available directly from `noxt/runtime`:
 
@@ -63,6 +74,7 @@ must include dot-directory files explicitly, as the demo does in
 | Nested API route | `GET /api/admin/stats` |
 | Assets + `asset()` + nested files | `logo.svg`, `nested/hero.svg` on `/` |
 | Skipped files don't abort the build | `src/pages/broken-demo.ts`, `src/islands/old-helper.ts` (no default export) |
-| Static output + PWA worker | `dist/`, `/sw.js` (registered on `/`) |
+| Static output + PWA worker | `dist/client/`, `/sw.js` (registered on `/`) |
 
-Generated artifacts: `.cache/` (pages, islands, `routes.json`, `utils.ts`, `api.ts`, `assets.ts`), `dist/`.
+Generated artifacts: `.cache/` (pages, islands, development routes, utilities),
+`dist/client/` (public files), and `dist/server/` (production bundle and routes).
